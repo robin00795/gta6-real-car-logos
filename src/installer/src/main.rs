@@ -186,6 +186,13 @@ fn nested_of(p: &Value) -> Vec<String> {
 
 type Part = (u64, Vec<u8>, Vec<u8>, Vec<u64>); // where, original bytes, new bytes, reads it answers (none: all)
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code)] // V3 is constructed by the native wrapper.
+enum PatchFormat {
+    V2,
+    V3,
+}
+
 /// A part written over its original answers every read; next to a part that grew over it, only its own.
 fn keep_apart(parts: &mut [Part]) {
     let spans: Vec<(u64, u64, u64)> = parts.iter().map(|p| (p.0, p.1.len() as u64, p.2.len() as u64)).collect();
@@ -229,7 +236,40 @@ fn join_close(a: &Archive, file: &FileSource, parts: Vec<Part>) -> Result<Vec<Pa
     Ok(out)
 }
 
+fn carpatch_header(size: u64, flags: u32, parts: u32, format: PatchFormat) -> Vec<u8> {
+    let mut f = b"CARPATCH".to_vec();
+    let version = match format {
+        PatchFormat::V2 => 2,
+        PatchFormat::V3 => 3,
+    };
+    for v in [version, flags, parts, 0] {
+        f.extend_from_slice(&v.to_le_bytes());
+    }
+    f.extend_from_slice(&size.to_le_bytes());
+    f
+}
+
+fn append_carpatch_part(f: &mut Vec<u8>, at: u64, old: &[u8], new: &[u8], starts: &[u64], format: PatchFormat) {
+    for v in [at, old.len() as u64, new.len() as u64] {
+        f.extend_from_slice(&v.to_le_bytes());
+    }
+    f.extend_from_slice(&(starts.len() as u32).to_le_bytes());
+    f.extend_from_slice(&0u32.to_le_bytes());
+    for s in starts {
+        f.extend_from_slice(&s.to_le_bytes());
+    }
+    match format {
+        PatchFormat::V2 => f.extend_from_slice(old),
+        PatchFormat::V3 => f.extend_from_slice(&Sha256::digest(old)),
+    }
+    f.extend_from_slice(new);
+}
+
 fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool) -> Result<Vec<u8>> {
+    carpatch_with_format(exe, archive, a, items, join, PatchFormat::V2)
+}
+
+fn carpatch_with_format(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool, format: PatchFormat) -> Result<Vec<u8>> {
     let size = std::fs::metadata(archive)?.len();
     let changes = items
         .into_iter()
@@ -265,23 +305,9 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool
         ensure!(w[0].0 + w[0].1.len() as u64 <= w[1].0, "two parts cover the same place");
     }
     ensure!(parts.iter().all(|p| p.3.len() <= 4096), "too many reads for one part");
-    let mut f = Vec::new();
-    f.extend_from_slice(b"CARPATCH");
-    for v in [2u32, 1, parts.len() as u32, 0] {
-        f.extend_from_slice(&v.to_le_bytes());
-    }
-    f.extend_from_slice(&size.to_le_bytes());
+    let mut f = carpatch_header(size, 1, parts.len() as u32, format);
     for (at, old, new, starts) in &parts {
-        for v in [*at, old.len() as u64, new.len() as u64] {
-            f.extend_from_slice(&v.to_le_bytes());
-        }
-        f.extend_from_slice(&(starts.len() as u32).to_le_bytes());
-        f.extend_from_slice(&0u32.to_le_bytes());
-        for s in starts {
-            f.extend_from_slice(&s.to_le_bytes());
-        }
-        f.extend_from_slice(old);
-        f.extend_from_slice(new);
+        append_carpatch_part(&mut f, *at, old, new, starts, format);
     }
     Ok(f)
 }
@@ -290,13 +316,13 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool
 
 /// The places (where, length) and, one after the other, the new bytes mixed with the game's own (xor).
 fn raw_carpatch(archive: &Path, places: &[(u64, usize)], mixed: &[u8]) -> Result<Vec<u8>> {
+    raw_carpatch_with_format(archive, places, mixed, PatchFormat::V2)
+}
+
+fn raw_carpatch_with_format(archive: &Path, places: &[(u64, usize)], mixed: &[u8], format: PatchFormat) -> Result<Vec<u8>> {
     let size = std::fs::metadata(archive)?.len();
     let file = FileSource(archive.to_path_buf());
-    let mut f = b"CARPATCH".to_vec();
-    for v in [2u32, 0, places.len() as u32, 0] {
-        f.extend_from_slice(&v.to_le_bytes());
-    }
-    f.extend_from_slice(&size.to_le_bytes());
+    let mut f = carpatch_header(size, 0, places.len() as u32, format);
     let (mut used, mut end) = (0usize, 0u64);
     for &(at, len) in places {
         ensure!(len > 0 && at >= end && at.checked_add(len as u64).is_some_and(|e| e <= size), "bad place");
@@ -304,11 +330,8 @@ fn raw_carpatch(archive: &Path, places: &[(u64, usize)], mixed: &[u8]) -> Result
         let old = file.read_at(at, len)?;
         let m = used.checked_add(len).and_then(|e| mixed.get(used..e)).context("pictures cut short")?;
         used += len;
-        for v in [at, len as u64, len as u64, 0] {
-            f.extend_from_slice(&v.to_le_bytes());
-        }
-        f.extend_from_slice(&old);
-        f.extend(old.iter().zip(m).map(|(a, b)| a ^ b));
+        let new: Vec<u8> = old.iter().zip(m).map(|(a, b)| a ^ b).collect();
+        append_carpatch_part(&mut f, at, &old, &new, &[], format);
     }
     ensure!(used == mixed.len(), "pictures too long");
     Ok(f)
@@ -425,6 +448,10 @@ fn check_game(game: &Path, pack: &Pack) -> Result<()> {
 }
 
 fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
+    build_all_with_format(game, pack, to, PatchFormat::V2)
+}
+
+fn build_all_with_format(game: &Path, pack: &Pack, to: &Path, format: PatchFormat) -> Result<()> {
     let exe = Exe::load(&game.join("game_scarlett_master.exe"))?;
     let list = patches(pack)?;
     for (k, p) in list.iter().enumerate() {
@@ -436,8 +463,10 @@ fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
             let places: Vec<(u64, usize)> = serde_json::from_value(p["places"].clone())?;
             let mut d = Vec::new();
             ZlibDecoder::new(packed(pack, &p["entries"][0])?).read_to_end(&mut d)?;
-            let c = raw_carpatch(&archive, &places, &d)?;
-            ensure!(sha(&c) == text(p, "sha")?, "{out} : {VERSION}");
+            let c = raw_carpatch_with_format(&archive, &places, &d, format)?;
+            if format == PatchFormat::V2 {
+                ensure!(sha(&c) == text(p, "sha")?, "{out} : {VERSION}");
+            }
             std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
             continue;
         }
@@ -453,8 +482,10 @@ fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
             ensure!(sha(&new) == text(e, "new")?, "{name} : resultat inattendu / unexpected result");
             items.push(Item { name: name.into(), bytes: new, virt: e["virt"].as_u64() });
         }
-        let c = carpatch(&exe, &archive, &a, items, p["join"] == true)?;
-        ensure!(sha(&c) == text(p, "sha")?, "{out} : resultat inattendu / unexpected result");
+        let c = carpatch_with_format(&exe, &archive, &a, items, p["join"] == true, format)?;
+        if format == PatchFormat::V2 {
+            ensure!(sha(&c) == text(p, "sha")?, "{out} : resultat inattendu / unexpected result");
+        }
         std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
     }
     Ok(())

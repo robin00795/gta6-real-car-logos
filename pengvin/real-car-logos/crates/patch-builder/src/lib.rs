@@ -6,7 +6,7 @@ mod installer;
 pub mod list;
 
 use anyhow::{ensure, Context, Result};
-pub use installer::{changed_archive, entry, sha256, sha256_file, Differences};
+pub use installer::{changed_archive, entry, sha256, sha256_file, Differences, NativePatchFormat};
 use list::{stamp, text, LIST, READY};
 use serde_json::{json, Map, Value};
 use std::ffi::CString;
