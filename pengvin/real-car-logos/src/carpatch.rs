@@ -519,8 +519,9 @@ pub mod tests {
             (60, b"abc", b"123", &[]),
             (60, b"abc", b"ghi", &[]),
             (85, b"no", b"NO", &[]),
+            (u64::MAX - 4, b"last", b"WXYZ", &[]),
         ];
-        let p = patch(0, 128, &parts);
+        let p = patch(0, u64::MAX, &parts);
         for at in 0..=100 {
             for len in 0..=32 {
                 let expected = reference_pieces(&parts, at, len);
@@ -532,12 +533,19 @@ pub mod tests {
             }
         }
         for len in 0..8 {
-            assert_eq!(
-                p.pieces(u64::MAX - 2, len).count(),
-                reference_pieces(&parts, u64::MAX - 2, len).len(),
-                "saturating read end, len {len}",
-            );
+            let at = u64::MAX - 2;
+            let expected = reference_pieces(&parts, at, len);
+            let actual: Vec<_> = p
+                .pieces(at, len)
+                .map(|piece| (piece.place, piece.bytes.to_vec()))
+                .collect();
+            assert_eq!(actual, expected, "saturating read end, len {len}");
         }
+        let actual: Vec<_> = p
+            .pieces(u64::MAX - 2, 4)
+            .map(|piece| (piece.place, piece.bytes.to_vec()))
+            .collect();
+        assert_eq!(actual, vec![(0..2, b"YZ".to_vec())], "a saturated read really overlaps the last part");
     }
 
     #[test]
