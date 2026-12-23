@@ -121,8 +121,8 @@ try:
     assert isinstance(plans, list)
 except (ValueError, KeyError, AssertionError) as error:
     raise SystemExit(f"run_real_validation: cannot read logos.pak plan header: {error}")
-entries = sum(len(plan.get("entries", [])) for plan in plans)
-pictures = sum(len(plan.get("places", [])) for plan in plans)
+entries = sum(len(plan.get("entries", [])) for plan in plans if plan.get("places") is None)
+pictures = sum(len(plan.get("places") or []) for plan in plans)
 languages = head.get("languages")
 if isinstance(languages, list):
     language_count = len(set(languages))
@@ -145,8 +145,8 @@ else:
         "russian": ("russian",),
         "japanese": ("japanese",),
         "korean": ("korean",),
-        "simplified_chinese": ("simplified",),
-        "traditional_chinese": ("traditional",),
+        "simplified_chinese": ("chinesesimp", "simplified"),
+        "traditional_chinese": ("chinesetrad", "traditional"),
     }
     plan_text = "\n".join(f"{p.get('archive', '')} {p.get('out', '')}".lower() for p in plans)
     found = {name for name, markers in patterns.items() if any(marker in plan_text for marker in markers)}

@@ -61,7 +61,7 @@ class ValidationScriptTests(unittest.TestCase):
 
     def make_pack(self, path, plans=39, entries=1057, pictures=559, languages=None):
         patches = [
-            {"out": f"patch-{index}.carpatch", "archive": f"archive-{index}.rpf", "entries": [], "places": []}
+            {"out": f"patch-{index}.carpatch", "archive": f"archive-{index}.rpf", "entries": [], "places": None}
             for index in range(plans)
         ]
         if patches:
@@ -230,6 +230,44 @@ class ValidationScriptTests(unittest.TestCase):
         result = self.invoke(self.output(), ["--dry-run"], env)
         self.assertNotEqual(result.returncode, 0)
         self.assertRegex(result.stderr, "header length|truncated")
+
+    def test_raw_patch_metadata_entries_are_not_additional_game_entries(self):
+        value = self.make_pack(self.pak)
+        value["patches"][-1]["entries"] = [
+            {"at": 0, "len": 1},
+            {"at": 1, "len": 1},
+            {"at": 2, "len": 1},
+        ]
+        encoded = json.dumps(value).encode("utf-8")
+        self.pak.write_bytes(b"LOGOPAK1" + struct.pack("<Q", len(encoded)) + encoded)
+        output = self.output()
+
+        result = self.invoke(output, ["--dry-run"])
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads((output / "pack-summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["entries"], 1057)
+        self.assertEqual(summary["pictures"], 559)
+
+    def test_release_language_patch_names_prove_all_languages_without_header_list(self):
+        value = self.make_pack(self.pak)
+        del value["languages"]
+        names = [
+            "american", "brazilian", "chinesesimp", "chinesetrad", "french",
+            "german", "italian", "japanese", "korean", "mexican", "polish", "russian", "spanish",
+        ]
+        for patch, name in zip(value["patches"], names):
+            patch["out"] = f"noms_{name}.carpatch"
+        encoded = json.dumps(value).encode("utf-8")
+        self.pak.write_bytes(b"LOGOPAK1" + struct.pack("<Q", len(encoded)) + encoded)
+        output = self.output()
+
+        result = self.invoke(output, ["--dry-run"])
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads((output / "pack-summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["languages"], 13)
+        self.assertTrue(summary["languages_verified"])
 
     def test_real_mode_fails_closed_when_language_evidence_is_missing(self):
         value = self.make_pack(self.pak)
