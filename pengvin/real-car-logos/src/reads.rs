@@ -5,10 +5,12 @@
 //! together here, then inflated. Any other read has the new bytes written over what was read.
 
 use crate::carpatch::Patch;
+use crate::decode_cache::{CacheKey, DecodeCache};
 use flate2::{Decompress, FlushDecompress};
 use pengvin_mod::events::{FileWatcher, ReadInfo, ReadPlan, COMPRESSION_NONE, COMPRESSION_ZLIB};
 use pengvin_mod::{LogLevel, Utf8};
 use std::borrow::Cow;
+use std::ffi::OsStr;
 use std::fs::File;
 use std::os::unix::fs::{FileExt, MetadataExt};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -18,6 +20,7 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 const TAKEN: u64 = 1;
 
 pub struct Archive {
+    pub archive_id: u64,
     pub size: u64,
     pub file: File,
     pub patches: Vec<Patch>,
@@ -70,13 +73,29 @@ pub struct Reads {
     archives: Vec<Archive>,
     log: Log,
     find: Find,
+    cache: DecodeCache,
     bcpack_told: AtomicBool,
     unchecked_told: AtomicBool,
 }
 
 impl Reads {
     pub fn new(archives: Vec<Archive>, log: Log, find: Find) -> Reads {
-        Reads { archives, log, find, bcpack_told: AtomicBool::new(false), unchecked_told: AtomicBool::new(false) }
+        let value = std::env::var_os("REAL_CAR_LOGOS_CACHE_MIB");
+        let budget = cache_environment_budget(value.as_deref(), || {
+            log(LogLevel::Warn, "invalid REAL_CAR_LOGOS_CACHE_MIB; using 128 MiB")
+        });
+        Self::new_with_cache(archives, log, find, DecodeCache::new(budget, 32))
+    }
+
+    pub fn new_with_cache(archives: Vec<Archive>, log: Log, find: Find, cache: DecodeCache) -> Reads {
+        Reads {
+            archives,
+            log,
+            find,
+            cache,
+            bcpack_told: AtomicBool::new(false),
+            unchecked_told: AtomicBool::new(false),
+        }
     }
 
     /// The `user` of these callbacks is a `Reads` that lives as long as the process.
@@ -138,10 +157,24 @@ impl Reads {
         let Some(archive) = self.archive(token) else { return Some(filled) };
         let (at, len) = (read.offset, read.source_size as usize);
         if cookie == TAKEN {
-            let done = archive.stored(at, len).map_err(|e| e.to_string()).and_then(|s| inflate(&s, out));
-            if let Err(why) = done {
-                (self.log)(LogLevel::Error, &format!("the read of {len} bytes at {at} failed: {why}"));
-                return None;
+            let key = CacheKey {
+                archive_id: archive.archive_id,
+                offset: at,
+                source_len: read.source_size,
+                destination_len: read.destination_size,
+            };
+            let decoded = self.cache.get_or_decode(key, || {
+                let stored = archive.stored(at, len).map_err(|e| e.to_string())?;
+                let mut decoded = vec![0; out.len()];
+                inflate(&stored, &mut decoded)?;
+                Ok(decoded)
+            });
+            match decoded {
+                Ok(decoded) => out.copy_from_slice(&decoded),
+                Err(why) => {
+                    (self.log)(LogLevel::Error, &format!("the read of {len} bytes at {at} failed: {why}"));
+                    return None;
+                }
             }
             self.note_use(archive, at, len);
             return Some(out.len());
@@ -161,6 +194,21 @@ impl Reads {
             }
         }
     }
+}
+
+fn cache_environment_budget(value: Option<&OsStr>, warn: impl FnOnce()) -> usize {
+    const MIB: usize = 1024 * 1024;
+    const DEFAULT: usize = 128 * MIB;
+    let Some(value) = value else { return DEFAULT };
+    if let Some(bytes) = value
+        .to_str()
+        .and_then(|text| text.parse::<usize>().ok())
+        .and_then(|mib| mib.checked_mul(MIB))
+    {
+        return bytes;
+    }
+    warn();
+    DEFAULT
 }
 
 /// Fills `out` from a zlib stream. Padding may follow the stream.
@@ -216,6 +264,7 @@ unsafe extern "C" fn after_read(
 pub mod tests {
     use super::*;
     use crate::carpatch::tests::{patch, reference_pieces, Raw};
+    use crate::decode_cache::DecodeCache;
     use flate2::{write::ZlibEncoder, Compression};
     use pengvin_mod::events::{COMPRESSION_BCPACK, PATH_DSTORAGE, PLAN_AS_USUAL, PLAN_SKIP};
     use std::io::Write;
@@ -281,7 +330,7 @@ pub mod tests {
         let open = || File::open(&path).unwrap();
         let size = bytes.len() as u64;
         let patches = parts.iter().map(|parts| patch(0, size, parts)).collect();
-        let a = Archive { size, file: open(), patches };
+        let a = Archive { archive_id: 1, size, file: open(), patches };
         let found = (Reads::new(vec![a], Box::new(|_, _| ()), Box::new(|_| None)), open());
         std::fs::remove_file(&path).unwrap();
         found
@@ -290,6 +339,35 @@ pub mod tests {
     /// An archive holding `bytes`, with one patch.
     fn archive(name: &str, bytes: &[u8], parts: &[Raw]) -> (Reads, File) {
         archive_with_patches(name, bytes, &[parts])
+    }
+
+    fn cached_archive_with_patches(
+        name: &str,
+        bytes: &[u8],
+        parts: &[&[Raw]],
+        cache: DecodeCache,
+    ) -> (Reads, File) {
+        let path = std::env::temp_dir().join(format!("real-car-logos-{}-{name}", std::process::id()));
+        std::fs::write(&path, bytes).unwrap();
+        let open = || File::open(&path).unwrap();
+        let size = bytes.len() as u64;
+        let patches = parts.iter().map(|parts| patch(0, size, parts)).collect();
+        let a = Archive { archive_id: 1, size, file: open(), patches };
+        let found = (Reads::new_with_cache(vec![a], Box::new(|_, _| ()), Box::new(|_| None), cache), open());
+        std::fs::remove_file(&path).unwrap();
+        found
+    }
+
+    fn cached_archive(name: &str, bytes: &[u8], parts: &[Raw], cache: DecodeCache) -> (Reads, File) {
+        cached_archive_with_patches(name, bytes, &[parts], cache)
+    }
+
+    fn detached_file(name: &str, bytes: &[u8]) -> File {
+        let path = std::env::temp_dir().join(format!("real-car-logos-{}-{name}", std::process::id()));
+        std::fs::write(&path, bytes).unwrap();
+        let file = File::open(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        file
     }
 
     #[test]
@@ -410,6 +488,178 @@ pub mod tests {
             (COMPRESSION_ZLIB | COMPRESSION_BCPACK | 7 << 8, PLAN_AS_USUAL),
         ] {
             assert_eq!(r.before(1, &info(compression, 8, 8, 64)).kind, plan);
+        }
+    }
+
+    #[test]
+    fn a_repeated_patched_zlib_read_decodes_only_once() {
+        let decoded = (0..128).map(|i| (i % 11) as u8).collect::<Vec<_>>();
+        let stored = zlib(&decoded);
+        let broken = vec![0; stored.len()];
+        let (mut r, file) = cached_archive(
+            "decode-once",
+            &stored,
+            &[(0, &stored, &stored, &[])],
+            DecodeCache::new(1024, 1),
+        );
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+
+        r.archives[0].patches = vec![patch(0, stored.len() as u64, &[(0, &broken, &broken, &[])])];
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+        assert_eq!(r.cache.payload_bytes(), decoded.len());
+
+        r.archives[0].archive_id += 1;
+        assert!(read(&r, &file, true, 0, stored.len(), decoded.len()).is_none(), "a changed key must decode");
+    }
+
+    #[test]
+    fn a_patched_zlib_cache_hit_does_not_read_the_stored_payload() {
+        let old = [1u8; 128];
+        let new = [7u8; 128];
+        let (mut a, mut b) = (zlib(&old), zlib(&new));
+        a.resize(100, 0);
+        b.resize(100, 0);
+        let same = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        assert!(same > 0 && same < a.len());
+        let bytes = [&[9; 32][..], &a, &[9; 32]].concat();
+        let (mut r, file) = cached_archive(
+            "hit-skips-stored",
+            &bytes,
+            &[(32 + same as u64, &a[same..], &b[same..], &[])],
+            DecodeCache::new(1024, 1),
+        );
+        assert_eq!(read(&r, &file, true, 32, 100, new.len()).unwrap(), new);
+
+        r.archives[0].file = detached_file("wrong-stored", &vec![0; bytes.len()]);
+        assert_eq!(read(&r, &file, true, 32, 100, new.len()).unwrap(), new);
+
+        r.archives[0].archive_id += 1;
+        assert!(read(&r, &file, true, 32, 100, new.len()).is_none(), "the replacement file is not zlib");
+    }
+
+    #[test]
+    fn every_read_cache_key_field_isolates_entries() {
+        let decoded = [5u8; 64];
+        let stored = zlib(&decoded);
+
+        let (mut r, file) = cached_archive(
+            "key-archive",
+            &stored,
+            &[(0, &stored, &stored, &[])],
+            DecodeCache::new(1024, 1),
+        );
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+        r.archives[0].archive_id += 1;
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+        assert_eq!(r.cache.payload_bytes(), 2 * decoded.len(), "archive ID is not part of the key");
+
+        let (r, file) = cached_archive(
+            "key-offset",
+            &stored,
+            &[(0, &stored, &stored, &[])],
+            DecodeCache::new(1024, 1),
+        );
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+        assert!(read(&r, &file, true, 1, stored.len(), decoded.len()).is_none(), "offset was not part of the key");
+
+        let (r, file) = cached_archive(
+            "key-source",
+            &stored,
+            &[(0, &stored, &stored, &[])],
+            DecodeCache::new(1024, 1),
+        );
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+        assert_eq!(read(&r, &file, true, 0, stored.len() - 1, decoded.len()).unwrap(), decoded);
+        assert_eq!(r.cache.payload_bytes(), 2 * decoded.len(), "source length is not part of the key");
+
+        let (r, file) = cached_archive(
+            "key-destination",
+            &stored,
+            &[(0, &stored, &stored, &[])],
+            DecodeCache::new(1024, 1),
+        );
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+        let changed = info(COMPRESSION_ZLIB, 0, stored.len(), decoded.len() + 1);
+        let mut out = vec![0; decoded.len()];
+        assert_eq!(r.after(1, &changed, &mut out, 0, TAKEN), Some(decoded.len()));
+        assert_eq!(out, decoded);
+        assert_eq!(r.cache.payload_bytes(), 2 * decoded.len(), "destination length is not part of the key");
+    }
+
+    #[test]
+    fn a_failed_inflate_is_retried_and_only_success_is_cached() {
+        let decoded = [3u8; 64];
+        let stored = zlib(&decoded);
+        let broken = vec![0; stored.len()];
+        let (mut r, file) = cached_archive(
+            "retry",
+            &stored,
+            &[(0, &stored, &broken, &[])],
+            DecodeCache::new(1024, 1),
+        );
+        assert!(read(&r, &file, true, 0, stored.len(), decoded.len()).is_none());
+        assert_eq!(r.cache.payload_bytes(), 0);
+
+        r.archives[0].patches = vec![patch(0, stored.len() as u64, &[(0, &stored, &stored, &[])])];
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+        assert_eq!(r.cache.payload_bytes(), decoded.len());
+
+        r.archives[0].patches = vec![patch(0, stored.len() as u64, &[(0, &broken, &broken, &[])])];
+        assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+    }
+
+    #[test]
+    fn zero_cache_budget_preserves_every_served_byte_without_retention() {
+        let decoded = (0..512).map(|i| (i % 13) as u8).collect::<Vec<_>>();
+        let stored = zlib(&decoded);
+        let (r, file) = cached_archive(
+            "zero-budget",
+            &stored,
+            &[(0, &stored, &stored, &[])],
+            DecodeCache::new(0, 32),
+        );
+        for _ in 0..2 {
+            assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
+            assert_eq!(r.cache.payload_bytes(), 0);
+        }
+    }
+
+    #[test]
+    fn enabled_and_disabled_caches_serve_identical_bytes() {
+        let decoded = (0..512).map(|i| (i % 17) as u8).collect::<Vec<_>>();
+        let stored = zlib(&decoded);
+        let archive = |name, budget| {
+            cached_archive(
+                name,
+                &stored,
+                &[(0, &stored, &stored, &[])],
+                DecodeCache::new(budget, 32),
+            )
+        };
+        let (disabled, disabled_file) = archive("equivalence-off", 0);
+        let (enabled, enabled_file) = archive("equivalence-on", 1024 * 1024);
+        for _ in 0..2 {
+            let off = read(&disabled, &disabled_file, true, 0, stored.len(), decoded.len()).unwrap();
+            let on = read(&enabled, &enabled_file, true, 0, stored.len(), decoded.len()).unwrap();
+            assert_eq!(off, decoded);
+            assert_eq!(on, off);
+        }
+    }
+
+    #[test]
+    fn the_cache_environment_budget_defaults_is_checked_and_warns_once_when_invalid() {
+        const MIB: usize = 1024 * 1024;
+        for (value, expected) in [(None, 128 * MIB), (Some("0"), 0), (Some("1"), MIB), (Some("128"), 128 * MIB)] {
+            assert_eq!(cache_environment_budget(value.map(std::ffi::OsStr::new), || panic!("unexpected warning")), expected);
+        }
+        for value in ["", "-1", "1.5", " 1", &usize::MAX.to_string()] {
+            let mut warnings = 0;
+            assert_eq!(
+                cache_environment_budget(Some(std::ffi::OsStr::new(value)), || warnings += 1),
+                128 * MIB,
+                "invalid value {value:?}",
+            );
+            assert_eq!(warnings, 1);
         }
     }
 }

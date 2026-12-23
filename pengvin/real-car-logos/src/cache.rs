@@ -42,7 +42,7 @@ impl Cache {
                 Entry::Occupied(known) => known.into_mut(),
                 Entry::Vacant(new) => {
                     let file = File::open(self.game.join(name)).with_context(|| name.to_owned())?;
-                    new.insert(Archive { size: file.metadata()?.len(), file, patches: Vec::new() })
+                    new.insert(Archive { archive_id: 0, size: file.metadata()?.len(), file, patches: Vec::new() })
                 }
             };
             ensure!(archive.size == patch.archive_size, "{out}: made for another {name}");
@@ -51,6 +51,13 @@ impl Cache {
                 None => archive.patches.push(patch),
             }
         }
-        Ok(archives.into_values().collect())
+        Ok(archives
+            .into_values()
+            .enumerate()
+            .map(|(i, mut archive)| {
+                archive.archive_id = i as u64 + 1;
+                archive
+            })
+            .collect())
     }
 }

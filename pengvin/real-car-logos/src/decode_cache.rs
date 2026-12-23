@@ -99,6 +99,7 @@ impl DecodeCache {
         Ok(bytes)
     }
 
+    #[cfg(test)]
     pub fn payload_bytes(&self) -> usize {
         self.shards.iter().map(|shard| lock(&shard.state).payload_bytes).sum()
     }

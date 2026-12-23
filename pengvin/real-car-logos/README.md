@@ -10,6 +10,8 @@ Real brand badges on the cars and motorbikes, and real vehicle names, for the Xb
 
 An update of the mod makes the logos again only if they changed. During that time, 3 GB more are needed. After an update of the game, reinstall the mod.
 
+Successful patched zlib reads have their decoded bytes cached for the current run. The default budget is **128 MiB** of decoded payload across 32 shards. Set `REAL_CAR_LOGOS_CACHE_MIB` before starting the game to a whole number of MiB to change it, or to `0` to disable the cache. An invalid value writes a warning to the mod log and uses 128 MiB. Plain uncompressed reads are not cached.
+
 To remove the mod, remove it in PengVIn, then delete `.pengvin/data/real-car-logos/` in the mods folder: the built logos (3 GB) are there.
 
 ## If nothing shows
@@ -44,7 +46,7 @@ This also makes the logos, and writes them (3 GB) outside this folder: in `.peng
 
 The built `.so` alone is not enough for another player: each one must build the logos from their own game.
 
-`cargo test --workspace` runs the tests, without the game; `src/real_data.rs` says how to run those that need it.
+`cargo test --workspace` runs the tests, without the game; `src/real_data.rs` says how to run those that need it. Real-game correctness checks and benchmark scripts are for the user to run separately; the ordinary test suite never launches the game.
 
 `Cargo.lock` keeps `flate2` and `miniz_oxide` at the versions the Windows installer uses. The patches are checked by SHA-256, and another version may compress differently.
 
