@@ -68,20 +68,23 @@ reject_active() {
 }
 reject_active "$data" "REAL_CAR_LOGOS_DATA"
 reject_active "$output" "--output"
-case "$data/" in
-    "$game/"*) fail "REAL_CAR_LOGOS_DATA cannot be inside the read-only game folder" ;;
+game_prefix="${game%/}/"
+data_prefix="${data%/}/"
+output_prefix="${output%/}/"
+case "$data_prefix" in
+    "$game_prefix"*) fail "REAL_CAR_LOGOS_DATA cannot be inside the read-only game folder" ;;
 esac
-case "$game/" in
-    "$data/"*) fail "REAL_CAR_LOGOS_DATA cannot contain the read-only game folder" ;;
+case "$game_prefix" in
+    "$data_prefix"*) fail "REAL_CAR_LOGOS_DATA cannot contain the read-only game folder" ;;
 esac
-case "$output/" in
-    "$game/"*) fail "--output cannot be inside the read-only game folder" ;;
+case "$output_prefix" in
+    "$game_prefix"*) fail "--output cannot be inside the read-only game folder" ;;
 esac
-case "$data/" in
-    "$output/"*) fail "REAL_CAR_LOGOS_DATA cannot contain --output" ;;
+case "$data_prefix" in
+    "$output_prefix"*) fail "REAL_CAR_LOGOS_DATA cannot contain --output" ;;
 esac
-case "$output/" in
-    "$data/"*) fail "--output cannot contain REAL_CAR_LOGOS_DATA" ;;
+case "$output_prefix" in
+    "$data_prefix"*) fail "--output cannot contain REAL_CAR_LOGOS_DATA" ;;
 esac
 
 if [[ -L "$output_arg" ]]; then

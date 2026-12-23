@@ -162,6 +162,16 @@ class ValidationScriptTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("game folder", result.stderr)
 
+    def test_root_build_data_is_rejected_before_any_output_or_cargo(self):
+        output = self.output()
+        env = self.environment()
+        env["REAL_CAR_LOGOS_DATA"] = "/"
+        result = self.invoke(output, ["--dry-run"], env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("game folder", result.stderr)
+        self.assertFalse(output.exists(), "root data rejection happened after an output write")
+        self.assertFalse(self.cargo_log.exists(), "root data dry-run invoked cargo")
+
     def test_nonempty_output_is_never_reused(self):
         output = self.output()
         output.mkdir()
