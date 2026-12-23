@@ -1,5 +1,5 @@
-//! `list.json`, next to the patches: what they were built from. Written by `crates/patch-builder`,
-//! which uses this same file, and read by the mod.
+//! `list.json`, next to the patches: what they were built from, with each output's native format,
+//! actual size and SHA-256. Written by `crates/patch-builder`, which uses this same file, and read by the mod.
 
 use anyhow::{Context, Result};
 use serde_json::{json, Value};

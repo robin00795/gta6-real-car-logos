@@ -1,4 +1,4 @@
-//! Makes the patches (3 GB) from the player's own game, into the mod's data folder: the mod itself only
+//! Makes native v3 patches from the player's own game, into the mod's data folder: the mod itself only
 //! reads them. In release builds only, so that `cargo test` needs no game.
 //!
 //!   REAL_CAR_LOGOS_GAME  the game's folder (default: `game` in PengVIn's config.toml)

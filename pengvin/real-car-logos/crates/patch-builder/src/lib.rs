@@ -18,6 +18,7 @@ const TEMP: &str = "patches.new";
 const OLD: &str = "patches.old";
 /// Left free on the disk besides the patches.
 const SPARE: u64 = 100 << 20;
+const NATIVE_FORMAT: u64 = 3;
 
 pub struct Builder {
     pub game: PathBuf,
@@ -31,7 +32,7 @@ impl Builder {
     pub fn up_to_date(&self, pack_sha: &str) -> bool {
         let sound = |p: &Value| {
             let file = self.data.join(READY).join(text(p, "out")?);
-            Ok::<_, anyhow::Error>(sha256_file(&file)? == text(p, "sha")?)
+            Ok::<_, anyhow::Error>(p["format"] == NATIVE_FORMAT && sha256_file(&file)? == text(p, "sha")?)
         };
         list::read(&self.data).is_some_and(|list| {
             list["pack"] == pack_sha
@@ -40,29 +41,37 @@ impl Builder {
         })
     }
 
-    /// Builds the patches and puts them in place of the former ones. Takes minutes.
+    /// Builds native v3 patches and puts them in place of the former ones. Takes minutes.
     pub fn build(&self, pack_path: &Path) -> Result<()> {
         self.clean();
         let built_from = sha256_file(pack_path)?;
         let pack = Differences::open(pack_path)?;
-        let (mut archives, mut patches, mut bytes) = (Map::new(), Vec::new(), 0);
+        let mut archives = Map::new();
         for p in pack.patches()? {
             let name = text(p, "archive")?;
             archives.insert(name.into(), stamp(&self.game.join(name))?);
-            patches.push(json!({"out": p["out"], "archive": name, "sha": p["sha"]}));
-            bytes += p["bytes"].as_u64().context("\"bytes\" missing")?;
         }
         if !list::read(&self.data).is_some_and(|list| list::fits_game(&list, &self.game)) {
             // Made for other files: of no use any more, and their room may be needed.
             let _ = fs::remove_dir_all(self.data.join(READY));
         }
         fs::create_dir_all(&self.data).with_context(|| self.data.display().to_string())?;
-        let (free, needed) = (free_space(&self.data)?, bytes + SPARE);
-        ensure!(free >= needed, "{} MB free in {}, {} MB needed", free >> 20, self.data.display(), needed >> 20);
+        // Measure before writing: the former and new trees briefly coexist during replacement.
+        let free = free_space(&self.data)?;
 
         let temp = self.data.join(TEMP);
         fs::create_dir_all(&temp).with_context(|| temp.display().to_string())?;
-        let built = pack.build(&self.game, &temp).and_then(|()| {
+        let built = pack.build_with_format(&self.game, &temp, NativePatchFormat::V3).and_then(|()| {
+            let (mut patches, mut bytes) = (Vec::new(), 0u64);
+            for p in pack.patches()? {
+                let file = temp.join(text(p, "out")?);
+                let size = fs::metadata(&file).with_context(|| file.display().to_string())?.len();
+                bytes = bytes.checked_add(size).context("patches are too large")?;
+                patches.push(json!({"out": p["out"], "archive": p["archive"], "sha": sha256_file(&file)?,
+                    "bytes": size, "format": NATIVE_FORMAT}));
+            }
+            let needed = bytes.checked_add(SPARE).context("patches are too large")?;
+            ensure!(free >= needed, "{} MB free in {}, {} MB needed", free >> 20, self.data.display(), needed >> 20);
             let list = json!({"pack": built_from, "archives": archives, "patches": patches});
             ensure!(list::fits_game(&list, &self.game), "the game's files changed meanwhile");
             fs::write(temp.join(LIST), serde_json::to_vec_pretty(&list)?)?;
@@ -107,6 +116,90 @@ fn free_space(dir: &Path) -> Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use flate2::{write::ZlibEncoder, Compression};
+    use std::io::Write;
+
+    fn put_u32(bytes: &mut [u8], at: usize, value: u32) {
+        bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
+    }
+
+    fn put_u64(bytes: &mut [u8], at: usize, value: u64) {
+        bytes[at..at + 8].copy_from_slice(&value.to_le_bytes());
+    }
+
+    /// The smallest PE with the key, extension and cipher-table shapes needed by `Exe::load`.
+    fn synthetic_exe(path: &Path) {
+        const BASE: u64 = 0x1_4000_0000;
+        const RDATA: usize = 0xb800;
+        let mut bytes = vec![0; 0x1000 + RDATA];
+        bytes[..2].copy_from_slice(b"MZ");
+        put_u32(&mut bytes, 0x3c, 0x80);
+        bytes[0x80..0x84].copy_from_slice(b"PE\0\0");
+        put_u32(&mut bytes, 0x86, 1); // one section; the high half stays zero
+        put_u32(&mut bytes, 0x94, 0xf0); // optional-header size; the high half stays zero
+        put_u64(&mut bytes, 0xb0, BASE);
+        bytes[0x188..0x18e].copy_from_slice(b".rdata");
+        put_u32(&mut bytes, 0x190, RDATA as u32);
+        put_u32(&mut bytes, 0x194, 0x1000);
+        put_u32(&mut bytes, 0x198, RDATA as u32);
+        put_u32(&mut bytes, 0x19c, 0x1000);
+
+        let rdata = &mut bytes[0x1000..];
+        put_u64(rdata, 0, (0x1000_0001_u64 << 32) | (2 << 24));
+        put_u64(rdata, 8, BASE + 0x1100);
+        put_u64(rdata, 16, 4340);
+        put_u32(rdata, 0x100, 0x4e3b_9b8e);
+        for i in 0..19 {
+            let text = if i == 0 { "rpf".to_string() } else { format!("t{i}") };
+            let at = 0x1300 + i * 8;
+            put_u64(rdata, 0x1200 + i * 8, BASE + 0x1000 + at as u64);
+            rdata[at..at + text.len()].copy_from_slice(text.as_bytes());
+        }
+        for set in [0x1800, 0x6800] {
+            for row in 0..16 {
+                for value in 0..=255 {
+                    rdata[set + row * 256 + value] = value as u8;
+                }
+            }
+        }
+        fs::write(path, bytes).unwrap();
+    }
+
+    /// The independent v2 representation expected from the two raw picture replacements.
+    fn raw_v2() -> Vec<u8> {
+        let mut patch = b"CARPATCH".to_vec();
+        for value in [2u32, 0, 2, 0] {
+            patch.extend_from_slice(&value.to_le_bytes());
+        }
+        patch.extend_from_slice(&16u64.to_le_bytes());
+        for (offset, old, new) in [(2, &b"234"[..], &b"325"[..]), (9, &b"9a"[..], &b";c"[..])] {
+            for value in [offset, old.len() as u64, new.len() as u64, 0] {
+                patch.extend_from_slice(&value.to_le_bytes());
+            }
+            patch.extend_from_slice(old);
+            patch.extend_from_slice(new);
+        }
+        patch
+    }
+
+    /// A raw-picture pack, so no game data or real archive structures are needed.
+    fn synthetic_pack(b: &Builder, planned_bytes: Option<u64>) -> PathBuf {
+        synthetic_exe(&b.game.join("game_scarlett_master.exe"));
+        fs::write(b.game.join("pictures.rpf"), b"0123456789abcdef").unwrap();
+        let v2 = raw_v2();
+        let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(&[1, 1, 1, 2, 2]).unwrap();
+        let compressed = encoder.finish().unwrap();
+        let plan = json!({
+            "archive": "pictures.rpf", "size": 16, "out": "pictures.carpatch",
+            "places": [[2, 3], [9, 2]], "bytes": planned_bytes.unwrap_or(v2.len() as u64),
+            "sha": sha256(&v2), "entries": [{"at": 0, "len": compressed.len()}]
+        });
+        let head = serde_json::to_vec(&json!({"patches": [plan]})).unwrap();
+        let pack = b.data.join("logos.pak");
+        fs::write(&pack, [b"LOGOPAK1".as_slice(), &(head.len() as u64).to_le_bytes(), &head, &compressed].concat()).unwrap();
+        pack
+    }
 
     /// A builder in a folder of its own, with patches in place.
     fn builder(name: &str) -> Builder {
@@ -156,7 +249,7 @@ mod tests {
         let (archive, patch) = (b.game.join("a.rpf"), b.data.join(READY).join("former"));
         fs::write(&archive, "a").unwrap();
         let list = json!({"pack": "same", "archives": {"a.rpf": stamp(&archive).unwrap()},
-            "patches": [{"out": "former", "archive": "a.rpf", "sha": sha256(b"")}]});
+            "patches": [{"out": "former", "archive": "a.rpf", "format": NATIVE_FORMAT, "sha": sha256(b"")}]});
         fs::write(b.data.join(READY).join(LIST), list.to_string()).unwrap();
         assert!(b.up_to_date("same"));
         assert!(!b.up_to_date("other"));
@@ -165,6 +258,80 @@ mod tests {
         fs::write(&patch, "").unwrap();
         fs::write(&archive, "changed").unwrap();
         assert!(!b.up_to_date("same"));
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn build_writes_v3_and_lists_the_actual_output_digest_and_size() {
+        let b = builder("v3-list");
+        let pack = synthetic_pack(&b, None);
+        let pack_sha = sha256_file(&pack).unwrap();
+
+        b.build(&pack).unwrap();
+
+        let output = fs::read(b.data.join(READY).join("pictures.carpatch")).unwrap();
+        assert_eq!(&output[..8], b"CARPATCH");
+        assert_eq!(u32::from_le_bytes(output[8..12].try_into().unwrap()), 3);
+        assert_eq!(output.len(), 165, "two headers, two digests and only the five replacement bytes");
+        let list = list::read(&b.data).unwrap();
+        let entry = &list["patches"][0];
+        assert_eq!(entry["format"], 3);
+        assert_eq!(entry["bytes"], output.len());
+        assert_eq!(entry["sha"], json!(sha256(&output)));
+        assert_eq!(entry["archive"], "pictures.rpf");
+        assert_eq!(entry["out"], "pictures.carpatch");
+        assert!(b.up_to_date(&pack_sha));
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn free_space_accounting_ignores_the_v2_plan_size() {
+        let b = builder("v3-space");
+        let pack = synthetic_pack(&b, Some(1 << 62));
+
+        b.build(&pack).unwrap();
+
+        assert!(b.data.join(READY).join("pictures.carpatch").is_file());
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn complete_v2_trees_are_stale_even_when_their_sha_and_game_still_match() {
+        let b = builder("v2-stale");
+        let archive = b.game.join("pictures.rpf");
+        let output = b.data.join(READY).join("former");
+        let bytes = raw_v2();
+        fs::write(&archive, b"0123456789abcdef").unwrap();
+        fs::write(&output, &bytes).unwrap();
+        let list = json!({"pack": "same", "archives": {"pictures.rpf": stamp(&archive).unwrap()},
+            "patches": [{"out": "former", "archive": "pictures.rpf", "format": 2,
+                "sha": sha256(&bytes), "bytes": bytes.len()}]});
+        fs::write(b.data.join(READY).join(LIST), serde_json::to_vec(&list).unwrap()).unwrap();
+
+        assert!(!b.up_to_date("same"), "v2 must be rebuilt even though its files are intact");
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_failed_v3_build_preserves_the_former_complete_tree() {
+        let b = builder("v3-failure");
+        let pack = synthetic_pack(&b, None);
+        b.build(&pack).unwrap();
+        let patch = b.data.join(READY).join("pictures.carpatch");
+        let before_patch = fs::read(&patch).unwrap();
+        let before_list = fs::read(b.data.join(READY).join(LIST)).unwrap();
+
+        // Damage only packed payload: the plan and game stamps remain valid.
+        let mut damaged = fs::read(&pack).unwrap();
+        let head_len = u64::from_le_bytes(damaged[8..16].try_into().unwrap()) as usize;
+        damaged[16 + head_len..].fill(0xff);
+        fs::write(&pack, damaged).unwrap();
+        assert!(b.build(&pack).is_err());
+
+        assert_eq!(fs::read(&patch).unwrap(), before_patch);
+        assert_eq!(fs::read(b.data.join(READY).join(LIST)).unwrap(), before_list);
+        assert!(!b.data.join(TEMP).exists());
+        assert!(!b.data.join(OLD).exists());
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 }
