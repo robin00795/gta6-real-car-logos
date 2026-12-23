@@ -51,10 +51,6 @@ impl Builder {
             let name = text(p, "archive")?;
             archives.insert(name.into(), stamp(&self.game.join(name))?);
         }
-        if !list::read(&self.data).is_some_and(|list| list::fits_game(&list, &self.game)) {
-            // Made for other files: of no use any more, and their room may be needed.
-            let _ = fs::remove_dir_all(self.data.join(READY));
-        }
         fs::create_dir_all(&self.data).with_context(|| self.data.display().to_string())?;
         // Measure before writing: the former and new trees briefly coexist during replacement.
         let free = free_space(&self.data)?;
@@ -226,7 +222,7 @@ mod tests {
     }
 
     #[test]
-    fn a_build_takes_away_only_patches_that_do_not_fit_the_game() {
+    fn a_build_preserves_former_patches_even_when_their_game_stamps_are_stale() {
         let b = builder("stale");
         let head = br#"{"patches":[]}"#;
         let pack = b.data.join("logos.pak");
@@ -239,7 +235,8 @@ mod tests {
         assert!(b.data.join(READY).exists());
         fs::write(&archive, "changed").unwrap();
         assert!(b.build(&pack).is_err());
-        assert!(!b.data.join(READY).exists());
+        assert!(b.data.join(READY).join("former").exists());
+        assert_eq!(fs::read_to_string(b.data.join(READY).join(LIST)).unwrap(), list.to_string());
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 
@@ -295,33 +292,53 @@ mod tests {
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 
-    #[test]
-    fn complete_v2_trees_are_stale_even_when_their_sha_and_game_still_match() {
-        let b = builder("v2-stale");
+    fn stale_patch_tree(name: &str, format: Option<u64>) -> Builder {
+        let b = builder(name);
         let archive = b.game.join("pictures.rpf");
         let output = b.data.join(READY).join("former");
         let bytes = raw_v2();
         fs::write(&archive, b"0123456789abcdef").unwrap();
         fs::write(&output, &bytes).unwrap();
+        let mut patch = json!({"out": "former", "archive": "pictures.rpf",
+            "sha": sha256(&bytes), "bytes": bytes.len()});
+        if let Some(format) = format {
+            patch["format"] = json!(format);
+        }
         let list = json!({"pack": "same", "archives": {"pictures.rpf": stamp(&archive).unwrap()},
-            "patches": [{"out": "former", "archive": "pictures.rpf", "format": 2,
-                "sha": sha256(&bytes), "bytes": bytes.len()}]});
+            "patches": [patch]});
         fs::write(b.data.join(READY).join(LIST), serde_json::to_vec(&list).unwrap()).unwrap();
+        b
+    }
 
+    #[test]
+    fn complete_v2_trees_are_stale_even_when_their_sha_and_game_still_match() {
+        let b = stale_patch_tree("v2-stale", Some(2));
         assert!(!b.up_to_date("same"), "v2 must be rebuilt even though its files are intact");
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 
     #[test]
-    fn a_failed_v3_build_preserves_the_former_complete_tree() {
-        let b = builder("v3-failure");
+    fn complete_format_less_trees_are_stale_even_when_their_sha_and_game_still_match() {
+        let b = stale_patch_tree("format-less-stale", None);
+        assert!(!b.up_to_date("same"), "legacy v2 must be rebuilt even though its files are intact");
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    fn check_failed_v3_build_preserves_the_former_complete_tree(name: &str, stale_game: bool) {
+        let b = builder(name);
         let pack = synthetic_pack(&b, None);
         b.build(&pack).unwrap();
         let patch = b.data.join(READY).join("pictures.carpatch");
         let before_patch = fs::read(&patch).unwrap();
         let before_list = fs::read(b.data.join(READY).join(LIST)).unwrap();
 
-        // Damage only packed payload: the plan and game stamps remain valid.
+        if stale_game {
+            let archive = b.game.join("pictures.rpf");
+            let before = stamp(&archive).unwrap();
+            fs::write(&archive, b"fedcba9876543210").unwrap();
+            assert_ne!(stamp(&archive).unwrap(), before, "the former tree must not fit the changed game");
+        }
+        // Damage only packed payload; rebuilding must fail after any stale-game handling.
         let mut damaged = fs::read(&pack).unwrap();
         let head_len = u64::from_le_bytes(damaged[8..16].try_into().unwrap()) as usize;
         damaged[16 + head_len..].fill(0xff);
@@ -333,5 +350,15 @@ mod tests {
         assert!(!b.data.join(TEMP).exists());
         assert!(!b.data.join(OLD).exists());
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_failed_v3_build_preserves_the_former_complete_tree() {
+        check_failed_v3_build_preserves_the_former_complete_tree("v3-failure", false);
+    }
+
+    #[test]
+    fn a_failed_v3_build_with_stale_game_stamps_preserves_the_former_complete_tree() {
+        check_failed_v3_build_preserves_the_former_complete_tree("v3-stale-game-failure", true);
     }
 }
