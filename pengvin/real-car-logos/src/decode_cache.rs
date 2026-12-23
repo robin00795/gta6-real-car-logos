@@ -63,6 +63,8 @@ impl DecodeCache {
                 return Ok(Arc::clone(&entry.bytes));
             }
             if state.in_flight.contains(&key) {
+                #[cfg(test)]
+                tests::note_flight_wait();
                 state = shard.wake.wait(state).unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
@@ -74,7 +76,7 @@ impl DecodeCache {
         // Removing the flight and waking its waiters must also happen while unwinding `decode`.
         let flight = Flight { shard, key };
         let bytes = Arc::new(decode()?);
-        if bytes.len() <= shard.payload_budget && shard.payload_budget != 0 {
+        if !bytes.is_empty() && bytes.len() <= shard.payload_budget && shard.payload_budget != 0 {
             let mut state = lock(&shard.state);
             state.clock = state.clock.wrapping_add(1);
             let last_used = state.clock;
@@ -127,13 +129,34 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
     use std::panic::{catch_unwind, AssertUnwindSafe};
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::{mpsc, Arc, Condvar, Mutex};
+    use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
     use std::thread;
     use std::time::Duration;
 
     const TIMEOUT: Duration = Duration::from_secs(5);
+
+    thread_local! {
+        static FLIGHT_WAIT_HOOK: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+    }
+
+    pub(super) fn note_flight_wait() {
+        FLIGHT_WAIT_HOOK.with(|hook| {
+            if let Some(hook) = hook.borrow().as_ref() {
+                hook();
+            }
+        });
+    }
+
+    fn report_flight_wait(reported: mpsc::Sender<()>) {
+        FLIGHT_WAIT_HOOK.with(|hook| {
+            *hook.borrow_mut() = Some(Box::new(move || {
+                let _ = reported.send(());
+            }));
+        });
+    }
 
     fn key(offset: u64) -> CacheKey {
         CacheKey { archive_id: 7, offset, source_len: 20, destination_len: 8 }
@@ -160,6 +183,28 @@ mod tests {
             *self.open.lock().unwrap() = true;
             self.wake.notify_all();
         }
+    }
+
+    struct OpenOnDrop<'a>(&'a Gate);
+
+    impl Drop for OpenOnDrop<'_> {
+        fn drop(&mut self) {
+            self.0.open();
+        }
+    }
+
+    /// The hook runs with the shard lock held immediately before `Condvar::wait`. Reacquiring that
+    /// lock proves the final reporter has atomically released the lock and become a queued waiter.
+    fn registered_waiters<'a>(
+        cache: &'a DecodeCache,
+        key: CacheKey,
+        reported: &mpsc::Receiver<()>,
+        expected: usize,
+    ) -> MutexGuard<'a, ShardState> {
+        for _ in 0..expected {
+            reported.recv_timeout(TIMEOUT).expect("an intended waiter never reached the condition variable");
+        }
+        lock(&cache.shard(key).state)
     }
 
     #[test]
@@ -238,6 +283,30 @@ mod tests {
     }
 
     #[test]
+    fn empty_values_bypass_without_retaining_entry_metadata() {
+        let cache = DecodeCache::new(64, 4);
+        for i in 0..512 {
+            let empty = cache.get_or_decode(key(i * 8), || Ok(Vec::new())).unwrap();
+            assert!(empty.is_empty());
+        }
+        assert_eq!(cache.payload_bytes(), 0);
+        let retained_entries: usize = cache.shards.iter().map(|shard| lock(&shard.state).entries.len()).sum();
+        assert_eq!(retained_entries, 0, "empty decodes retained cache metadata");
+
+        let mut decodes = 0;
+        for _ in 0..2 {
+            let empty = cache
+                .get_or_decode(key(0), || {
+                    decodes += 1;
+                    Ok(Vec::new())
+                })
+                .unwrap();
+            assert!(empty.is_empty());
+        }
+        assert_eq!(decodes, 2, "an empty decode was incorrectly treated as a cache hit");
+    }
+
+    #[test]
     fn zero_budget_and_oversized_values_bypass_without_evicting_cached_data() {
         let disabled = DecodeCache::new(0, 4);
         let mut disabled_decodes = 0;
@@ -312,6 +381,7 @@ mod tests {
         let gate = Arc::new(Gate::new());
         let decodes = Arc::new(AtomicUsize::new(0));
         let (entered_tx, entered_rx) = mpsc::channel();
+        let (waiting_tx, waiting_rx) = mpsc::channel();
         let (done_tx, done_rx) = mpsc::channel();
         let mut threads = Vec::new();
 
@@ -320,8 +390,10 @@ mod tests {
             let gate = Arc::clone(&gate);
             let decodes = Arc::clone(&decodes);
             let entered_tx = entered_tx.clone();
+            let waiting_tx = waiting_tx.clone();
             let done_tx = done_tx.clone();
             threads.push(thread::spawn(move || {
+                report_flight_wait(waiting_tx);
                 let result = cache.get_or_decode(key(0), || {
                     decodes.fetch_add(1, Ordering::SeqCst);
                     entered_tx.send(()).unwrap();
@@ -332,10 +404,14 @@ mod tests {
             }));
         }
         drop(entered_tx);
+        drop(waiting_tx);
         drop(done_tx);
 
         entered_rx.recv_timeout(TIMEOUT).expect("the decoder did not start");
+        let _open_on_drop = OpenOnDrop(&gate);
+        let registered = registered_waiters(&cache, key(0), &waiting_rx, CALLERS - 1);
         gate.open();
+        drop(registered);
         let results: Vec<_> = (0..CALLERS)
             .map(|_| done_rx.recv_timeout(TIMEOUT).expect("a same-key caller remained blocked").unwrap())
             .collect();
@@ -396,6 +472,7 @@ mod tests {
         let cache = Arc::new(DecodeCache::new(64, 4));
         let gate = Arc::new(Gate::new());
         let (entered_tx, entered_rx) = mpsc::channel();
+        let (waiting_tx, waiting_rx) = mpsc::channel();
         let (done_tx, done_rx) = mpsc::channel();
         let mut threads = Vec::new();
 
@@ -403,8 +480,10 @@ mod tests {
             let cache = Arc::clone(&cache);
             let gate = Arc::clone(&gate);
             let entered_tx = entered_tx.clone();
+            let waiting_tx = waiting_tx.clone();
             let done_tx = done_tx.clone();
             threads.push(thread::spawn(move || {
+                report_flight_wait(waiting_tx);
                 let result = cache.get_or_decode(key(0), || {
                     entered_tx.send(()).unwrap();
                     gate.wait();
@@ -414,10 +493,14 @@ mod tests {
             }));
         }
         drop(entered_tx);
+        drop(waiting_tx);
         drop(done_tx);
 
         entered_rx.recv_timeout(TIMEOUT).expect("the failing decoder did not start");
+        let _open_on_drop = OpenOnDrop(&gate);
+        let registered = registered_waiters(&cache, key(0), &waiting_rx, CALLERS - 1);
         gate.open();
+        drop(registered);
         for _ in 0..CALLERS {
             let error = done_rx.recv_timeout(TIMEOUT).expect("an error stranded a waiter");
             assert_eq!(error.unwrap_err(), "decode failed");
@@ -437,6 +520,7 @@ mod tests {
         let cache = Arc::new(DecodeCache::new(64, 4));
         let gate = Arc::new(Gate::new());
         let (entered_tx, entered_rx) = mpsc::channel();
+        let (waiting_tx, waiting_rx) = mpsc::channel();
         let (panic_tx, panic_rx) = mpsc::channel();
         let (done_tx, done_rx) = mpsc::channel();
         let mut waiters = Vec::new();
@@ -459,14 +543,20 @@ mod tests {
 
         for _ in 0..WAITERS {
             let cache = Arc::clone(&cache);
+            let waiting_tx = waiting_tx.clone();
             let done_tx = done_tx.clone();
             waiters.push(thread::spawn(move || {
+                report_flight_wait(waiting_tx);
                 let result = cache.get_or_decode(key(0), || Ok(vec![5; 4]));
                 done_tx.send(result).unwrap();
             }));
         }
+        drop(waiting_tx);
         drop(done_tx);
+        let _open_on_drop = OpenOnDrop(&gate);
+        let registered = registered_waiters(&cache, key(0), &waiting_rx, WAITERS);
         gate.open();
+        drop(registered);
 
         assert!(panic_rx.recv_timeout(TIMEOUT).expect("the panicking caller did not finish"));
         panicker.join().unwrap();
