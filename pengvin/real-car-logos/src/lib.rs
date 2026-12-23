@@ -5,6 +5,7 @@
 
 mod cache;
 mod carpatch;
+mod decode_cache;
 mod list;
 mod reads;
 #[cfg(test)]
