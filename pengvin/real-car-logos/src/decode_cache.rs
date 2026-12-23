@@ -3,9 +3,11 @@
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+#[cfg(feature = "profile")]
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed as ProfileRelaxed};
 #[cfg(test)]
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct CacheKey {
@@ -20,6 +22,27 @@ pub struct DecodeCache {
     enabled: bool,
     #[cfg(test)]
     lookups: AtomicUsize,
+    #[cfg(feature = "profile")]
+    profile: CacheProfileCounters,
+}
+
+#[cfg(feature = "profile")]
+#[derive(Default)]
+struct CacheProfileCounters {
+    hits: AtomicU64,
+    misses: AtomicU64,
+    shared_misses: AtomicU64,
+    evictions: AtomicU64,
+}
+
+#[cfg(feature = "profile")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CacheProfileStats {
+    pub hits: u64,
+    pub misses: u64,
+    pub shared_misses: u64,
+    pub evictions: u64,
+    pub payload_bytes: usize,
 }
 
 struct Shard {
@@ -46,8 +69,13 @@ impl DecodeCache {
         let count = shard_count.max(1);
         let shards = (0..count)
             .map(|i| {
-                let payload_budget = total_payload_bytes / count + usize::from(i < total_payload_bytes % count);
-                Shard { state: Mutex::new(ShardState::default()), wake: Condvar::new(), payload_budget }
+                let payload_budget =
+                    total_payload_bytes / count + usize::from(i < total_payload_bytes % count);
+                Shard {
+                    state: Mutex::new(ShardState::default()),
+                    wake: Condvar::new(),
+                    payload_budget,
+                }
             })
             .collect();
         Self {
@@ -55,6 +83,8 @@ impl DecodeCache {
             enabled: total_payload_bytes != 0,
             #[cfg(test)]
             lookups: AtomicUsize::new(0),
+            #[cfg(feature = "profile")]
+            profile: CacheProfileCounters::default(),
         }
     }
 
@@ -76,15 +106,24 @@ impl DecodeCache {
             if let Some(entry) = entries.get_mut(&key) {
                 *clock = clock.wrapping_add(1);
                 entry.last_used = *clock;
+                #[cfg(feature = "profile")]
+                self.profile.hits.fetch_add(1, ProfileRelaxed);
                 return Ok(Arc::clone(&entry.bytes));
             }
             if state.in_flight.contains(&key) {
+                #[cfg(feature = "profile")]
+                self.profile.shared_misses.fetch_add(1, ProfileRelaxed);
                 #[cfg(test)]
                 tests::note_flight_wait();
-                state = shard.wake.wait(state).unwrap_or_else(PoisonError::into_inner);
+                state = shard
+                    .wake
+                    .wait(state)
+                    .unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
             state.in_flight.insert(key);
+            #[cfg(feature = "profile")]
+            self.profile.misses.fetch_add(1, ProfileRelaxed);
             break;
         }
         drop(state);
@@ -96,7 +135,13 @@ impl DecodeCache {
             let mut state = lock(&shard.state);
             state.clock = state.clock.wrapping_add(1);
             let last_used = state.clock;
-            if let Some(old) = state.entries.insert(key, Entry { bytes: Arc::clone(&bytes), last_used }) {
+            if let Some(old) = state.entries.insert(
+                key,
+                Entry {
+                    bytes: Arc::clone(&bytes),
+                    last_used,
+                },
+            ) {
                 state.payload_bytes -= old.bytes.len();
             }
             state.payload_bytes += bytes.len();
@@ -107,17 +152,36 @@ impl DecodeCache {
                     .min_by_key(|(_, entry)| entry.last_used)
                     .map(|(key, _)| *key)
                     .expect("payload over budget with no entries");
-                let old = state.entries.remove(&oldest).expect("least recently used entry disappeared");
+                let old = state
+                    .entries
+                    .remove(&oldest)
+                    .expect("least recently used entry disappeared");
                 state.payload_bytes -= old.bytes.len();
+                #[cfg(feature = "profile")]
+                self.profile.evictions.fetch_add(1, ProfileRelaxed);
             }
         }
         drop(flight);
         Ok(bytes)
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "profile"))]
     pub fn payload_bytes(&self) -> usize {
-        self.shards.iter().map(|shard| lock(&shard.state).payload_bytes).sum()
+        self.shards
+            .iter()
+            .map(|shard| lock(&shard.state).payload_bytes)
+            .sum()
+    }
+
+    #[cfg(feature = "profile")]
+    pub fn profile_stats(&self) -> CacheProfileStats {
+        CacheProfileStats {
+            hits: self.profile.hits.load(ProfileRelaxed),
+            misses: self.profile.misses.load(ProfileRelaxed),
+            shared_misses: self.profile.shared_misses.load(ProfileRelaxed),
+            evictions: self.profile.evictions.load(ProfileRelaxed),
+            payload_bytes: self.payload_bytes(),
+        }
     }
 
     #[cfg(test)]
@@ -181,7 +245,12 @@ mod tests {
     }
 
     fn key(offset: u64) -> CacheKey {
-        CacheKey { archive_id: 7, offset, source_len: 20, destination_len: 8 }
+        CacheKey {
+            archive_id: 7,
+            offset,
+            source_len: 20,
+            destination_len: 8,
+        }
     }
 
     struct Gate {
@@ -191,7 +260,10 @@ mod tests {
 
     impl Gate {
         fn new() -> Self {
-            Self { open: Mutex::new(false), wake: Condvar::new() }
+            Self {
+                open: Mutex::new(false),
+                wake: Condvar::new(),
+            }
         }
 
         fn wait(&self) {
@@ -224,9 +296,30 @@ mod tests {
         expected: usize,
     ) -> MutexGuard<'a, ShardState> {
         for _ in 0..expected {
-            reported.recv_timeout(TIMEOUT).expect("an intended waiter never reached the condition variable");
+            reported
+                .recv_timeout(TIMEOUT)
+                .expect("an intended waiter never reached the condition variable");
         }
         lock(&cache.shard(key).state)
+    }
+
+    #[cfg(feature = "profile")]
+    #[test]
+    fn profile_counters_accumulate_hits_misses_evictions_and_live_payload() {
+        let cache = DecodeCache::new(8, 1);
+        for key in [key(0), key(0), key(8)] {
+            cache.get_or_decode(key, || Ok(vec![3; 4])).unwrap();
+        }
+        assert_eq!(cache.payload_bytes(), 8);
+        cache.get_or_decode(key(16), || Ok(vec![7; 4])).unwrap();
+
+        let stats = cache.profile_stats();
+        assert_eq!(stats.hits, 1);
+        assert_eq!(stats.misses, 3);
+        assert_eq!(stats.shared_misses, 0);
+        assert_eq!(stats.evictions, 1);
+        assert_eq!(stats.payload_bytes, 8);
+        assert_eq!(stats.payload_bytes, cache.payload_bytes());
     }
 
     #[test]
@@ -241,7 +334,9 @@ mod tests {
                 Ok(vec![1, 2, 3])
             })
             .unwrap();
-        let second = cache.get_or_decode(key, || panic!("a cache hit must not decode")).unwrap();
+        let second = cache
+            .get_or_decode(key, || panic!("a cache hit must not decode"))
+            .unwrap();
 
         assert_eq!(decodes, 1);
         assert!(Arc::ptr_eq(&first, &second));
@@ -257,12 +352,18 @@ mod tests {
         cache.get_or_decode(b, || Ok(vec![2; 4])).unwrap();
         assert_eq!(cache.payload_bytes(), 8);
 
-        cache.get_or_decode(a, || panic!("a must still be cached")).unwrap();
+        cache
+            .get_or_decode(a, || panic!("a must still be cached"))
+            .unwrap();
         cache.get_or_decode(c, || Ok(vec![3; 4])).unwrap();
         assert_eq!(cache.payload_bytes(), 8);
 
-        cache.get_or_decode(a, || panic!("the recently used a was evicted")).unwrap();
-        cache.get_or_decode(c, || panic!("the new entry c was evicted")).unwrap();
+        cache
+            .get_or_decode(a, || panic!("the recently used a was evicted"))
+            .unwrap();
+        cache
+            .get_or_decode(c, || panic!("the new entry c was evicted"))
+            .unwrap();
         let b_again = cache.get_or_decode(b, || Ok(vec![9; 4])).unwrap();
 
         assert_eq!(b_again.as_slice(), [9; 4]);
@@ -284,13 +385,27 @@ mod tests {
     #[test]
     fn every_key_field_isolates_cached_values() {
         let cache = DecodeCache::new(64, 4);
-        let base = CacheKey { archive_id: 11, offset: 22, source_len: 33, destination_len: 44 };
+        let base = CacheKey {
+            archive_id: 11,
+            offset: 22,
+            source_len: 33,
+            destination_len: 44,
+        };
         let keys = [
             base,
-            CacheKey { archive_id: 12, ..base },
+            CacheKey {
+                archive_id: 12,
+                ..base
+            },
             CacheKey { offset: 23, ..base },
-            CacheKey { source_len: 34, ..base },
-            CacheKey { destination_len: 45, ..base },
+            CacheKey {
+                source_len: 34,
+                ..base
+            },
+            CacheKey {
+                destination_len: 45,
+                ..base
+            },
         ];
 
         for (i, key) in keys.into_iter().enumerate() {
@@ -298,7 +413,9 @@ mod tests {
             assert_eq!(value.as_slice(), [i as u8]);
         }
         for (i, key) in keys.into_iter().enumerate() {
-            let value = cache.get_or_decode(key, || panic!("key fields were not isolated")).unwrap();
+            let value = cache
+                .get_or_decode(key, || panic!("key fields were not isolated"))
+                .unwrap();
             assert_eq!(value.as_slice(), [i as u8]);
         }
         assert_eq!(cache.payload_bytes(), keys.len());
@@ -312,7 +429,11 @@ mod tests {
             assert!(empty.is_empty());
         }
         assert_eq!(cache.payload_bytes(), 0);
-        let retained_entries: usize = cache.shards.iter().map(|shard| lock(&shard.state).entries.len()).sum();
+        let retained_entries: usize = cache
+            .shards
+            .iter()
+            .map(|shard| lock(&shard.state).entries.len())
+            .sum();
         assert_eq!(retained_entries, 0, "empty decodes retained cache metadata");
 
         let mut decodes = 0;
@@ -325,7 +446,10 @@ mod tests {
                 .unwrap();
             assert!(empty.is_empty());
         }
-        assert_eq!(decodes, 2, "an empty decode was incorrectly treated as a cache hit");
+        assert_eq!(
+            decodes, 2,
+            "an empty decode was incorrectly treated as a cache hit"
+        );
     }
 
     #[test]
@@ -347,11 +471,15 @@ mod tests {
         let cache = DecodeCache::new(5, 1);
         cache.get_or_decode(key(0), || Ok(vec![7; 5])).unwrap();
         for expected in [8, 9] {
-            let oversized = cache.get_or_decode(key(8), || Ok(vec![expected; 6])).unwrap();
+            let oversized = cache
+                .get_or_decode(key(8), || Ok(vec![expected; 6]))
+                .unwrap();
             assert_eq!(oversized.as_slice(), [expected; 6]);
         }
         assert_eq!(cache.payload_bytes(), 5);
-        let retained = cache.get_or_decode(key(0), || panic!("oversized bypass evicted a cached value")).unwrap();
+        let retained = cache
+            .get_or_decode(key(0), || panic!("oversized bypass evicted a cached value"))
+            .unwrap();
         assert_eq!(retained.as_slice(), [7; 5]);
     }
 
@@ -373,7 +501,9 @@ mod tests {
             })
             .unwrap();
         assert_eq!(decoded.as_slice(), [3, 1, 4]);
-        cache.get_or_decode(key(0), || panic!("successful retry was not cached")).unwrap();
+        cache
+            .get_or_decode(key(0), || panic!("successful retry was not cached"))
+            .unwrap();
         assert_eq!(attempts, 2);
         assert_eq!(cache.payload_bytes(), 3);
     }
@@ -381,8 +511,12 @@ mod tests {
     #[test]
     fn zero_shards_is_treated_as_one_bounded_shard() {
         let cache = DecodeCache::new(4, 0);
-        cache.get_or_decode(key(0), || Ok(vec![1, 2, 3, 4])).unwrap();
-        cache.get_or_decode(key(0), || panic!("the value was not cached")).unwrap();
+        cache
+            .get_or_decode(key(0), || Ok(vec![1, 2, 3, 4]))
+            .unwrap();
+        cache
+            .get_or_decode(key(0), || panic!("the value was not cached"))
+            .unwrap();
         assert_eq!(cache.payload_bytes(), 4);
     }
 
@@ -390,7 +524,9 @@ mod tests {
     fn total_budget_remains_bounded_when_smaller_than_shard_count() {
         let cache = DecodeCache::new(5, 32);
         for i in 0..256 {
-            cache.get_or_decode(key(i * 8), || Ok(vec![i as u8])).unwrap();
+            cache
+                .get_or_decode(key(i * 8), || Ok(vec![i as u8]))
+                .unwrap();
             assert!(cache.payload_bytes() <= 5);
         }
         assert!(cache.payload_bytes() <= 5);
@@ -429,13 +565,20 @@ mod tests {
         drop(waiting_tx);
         drop(done_tx);
 
-        entered_rx.recv_timeout(TIMEOUT).expect("the decoder did not start");
+        entered_rx
+            .recv_timeout(TIMEOUT)
+            .expect("the decoder did not start");
         let _open_on_drop = OpenOnDrop(&gate);
         let registered = registered_waiters(&cache, key(0), &waiting_rx, CALLERS - 1);
         gate.open();
         drop(registered);
         let results: Vec<_> = (0..CALLERS)
-            .map(|_| done_rx.recv_timeout(TIMEOUT).expect("a same-key caller remained blocked").unwrap())
+            .map(|_| {
+                done_rx
+                    .recv_timeout(TIMEOUT)
+                    .expect("a same-key caller remained blocked")
+                    .unwrap()
+            })
             .collect();
         for thread in threads {
             thread.join().unwrap();
@@ -447,6 +590,14 @@ mod tests {
         }
         assert_eq!(results[0].as_slice(), [6; 8]);
         assert_eq!(cache.payload_bytes(), 8);
+        #[cfg(feature = "profile")]
+        {
+            let stats = cache.profile_stats();
+            assert_eq!(stats.hits, CALLERS as u64 - 1);
+            assert_eq!(stats.misses, 1);
+            assert_eq!(stats.shared_misses, CALLERS as u64 - 1);
+            assert_eq!(stats.payload_bytes, 8);
+        }
     }
 
     #[test]
@@ -478,13 +629,19 @@ mod tests {
         let second_entered = entered_rx.recv_timeout(TIMEOUT).is_ok();
         gate.open();
         for _ in 0..2 {
-            done_rx.recv_timeout(TIMEOUT).expect("a decoder remained blocked").unwrap();
+            done_rx
+                .recv_timeout(TIMEOUT)
+                .expect("a decoder remained blocked")
+                .unwrap();
         }
         for thread in threads {
             thread.join().unwrap();
         }
 
-        assert!(first_entered && second_entered, "one key's decode closure excluded the other key");
+        assert!(
+            first_entered && second_entered,
+            "one key's decode closure excluded the other key"
+        );
         assert_eq!(cache.payload_bytes(), 8);
     }
 
@@ -518,20 +675,26 @@ mod tests {
         drop(waiting_tx);
         drop(done_tx);
 
-        entered_rx.recv_timeout(TIMEOUT).expect("the failing decoder did not start");
+        entered_rx
+            .recv_timeout(TIMEOUT)
+            .expect("the failing decoder did not start");
         let _open_on_drop = OpenOnDrop(&gate);
         let registered = registered_waiters(&cache, key(0), &waiting_rx, CALLERS - 1);
         gate.open();
         drop(registered);
         for _ in 0..CALLERS {
-            let error = done_rx.recv_timeout(TIMEOUT).expect("an error stranded a waiter");
+            let error = done_rx
+                .recv_timeout(TIMEOUT)
+                .expect("an error stranded a waiter");
             assert_eq!(error.unwrap_err(), "decode failed");
         }
         for thread in threads {
             thread.join().unwrap();
         }
 
-        let retry = cache.get_or_decode(key(0), || Ok(vec![2, 7, 1, 8])).unwrap();
+        let retry = cache
+            .get_or_decode(key(0), || Ok(vec![2, 7, 1, 8]))
+            .unwrap();
         assert_eq!(retry.as_slice(), [2, 7, 1, 8]);
         assert_eq!(cache.payload_bytes(), 4);
     }
@@ -561,7 +724,9 @@ mod tests {
                 panic_tx.send(result.is_err()).unwrap();
             })
         };
-        entered_rx.recv_timeout(TIMEOUT).expect("the panicking decoder did not start");
+        entered_rx
+            .recv_timeout(TIMEOUT)
+            .expect("the panicking decoder did not start");
 
         for _ in 0..WAITERS {
             let cache = Arc::clone(&cache);
@@ -580,17 +745,24 @@ mod tests {
         gate.open();
         drop(registered);
 
-        assert!(panic_rx.recv_timeout(TIMEOUT).expect("the panicking caller did not finish"));
+        assert!(panic_rx
+            .recv_timeout(TIMEOUT)
+            .expect("the panicking caller did not finish"));
         panicker.join().unwrap();
         for _ in 0..WAITERS {
-            let value = done_rx.recv_timeout(TIMEOUT).expect("a panic stranded a waiter").unwrap();
+            let value = done_rx
+                .recv_timeout(TIMEOUT)
+                .expect("a panic stranded a waiter")
+                .unwrap();
             assert_eq!(value.as_slice(), [5; 4]);
         }
         for waiter in waiters {
             waiter.join().unwrap();
         }
 
-        cache.get_or_decode(key(0), || panic!("a successful waiter was not cached")).unwrap();
+        cache
+            .get_or_decode(key(0), || panic!("a successful waiter was not cached"))
+            .unwrap();
         assert_eq!(cache.payload_bytes(), 4);
     }
 }

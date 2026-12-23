@@ -9,6 +9,8 @@
 //! In the file, its end lies over other entries' data, so it is only given to reads that start exactly
 //! where one of its pieces starts, which is how the game reads them, or inside what it replaces.
 
+#[cfg(feature = "profile")]
+use crate::{metrics::Metrics, reads::LookupMode};
 use memmap2::{Advice, Mmap};
 use sha2::{Digest, Sha256};
 use std::fs::File;
@@ -99,7 +101,11 @@ pub struct Patch {
 
 impl Patch {
     pub fn open(path: &Path) -> Result<Patch, String> {
-        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let name = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
         let file = File::open(path).map_err(|e| format!("{name}: {e}"))?;
         // SAFETY: the file is in this mod's data folder. The mod replaces it by renaming only.
         let map = unsafe { Mmap::map(&file) }.map_err(|e| format!("{name}: {e}"))?;
@@ -137,7 +143,10 @@ impl Patch {
     pub fn conflicts(&self, other: &Patch) -> bool {
         self.archive_size == other.archive_size
             && self.parts.iter().any(|a| {
-                other.parts.iter().any(|b| a.offset < b.old_end() && b.offset < a.old_end())
+                other
+                    .parts
+                    .iter()
+                    .any(|b| a.offset < b.old_end() && b.offset < a.old_end())
             })
     }
 
@@ -184,17 +193,31 @@ impl Patch {
         let end = at.saturating_add(len as u64);
         // Before `first`, every prefix maximum is at most `at`, so every such part has ended. An
         // earlier part that still overlaps makes its whole prefix end above `at`, and is included.
-        let first = self.prefix_ends.partition_point(|prefix_end| *prefix_end <= at);
+        let first = self
+            .prefix_ends
+            .partition_point(|prefix_end| *prefix_end <= at);
         // Sorted offsets let us exclude the first part at or beyond the read end and all after it.
         let last = first + self.parts[first..].partition_point(|part| part.offset < end);
         first..last
     }
 
-    /// What this patch gives to a read of `len` bytes at `at`, in the order it is to be written.
-    pub fn pieces(&self, at: u64, len: usize) -> impl Iterator<Item = Piece<'_>> {
+    /// Profile-only lookup with an independently selectable V2-compatible exhaustive scan.
+    #[cfg(feature = "profile")]
+    pub fn pieces_profile<'a>(
+        &'a self,
+        at: u64,
+        len: usize,
+        mode: LookupMode,
+        metrics: &'a Metrics,
+    ) -> impl Iterator<Item = Piece<'a>> + 'a {
+        let candidates = match mode {
+            LookupMode::Linear => 0..self.parts.len(),
+            LookupMode::Indexed => self.candidate_range(at, len),
+        };
         let file: &[u8] = &self.file;
         let end = at.saturating_add(len as u64);
-        self.parts[self.candidate_range(at, len)].iter().filter_map(move |p| {
+        self.parts[candidates].iter().filter_map(move |p| {
+            metrics.note_candidate();
             let (from, to) = (at.max(p.offset), end.min(p.end()));
             if from >= to || !p.answers(at) {
                 return None;
@@ -206,14 +229,38 @@ impl Patch {
             })
         })
     }
+
+    /// What this patch gives to a read of `len` bytes at `at`, in the order it is to be written.
+    #[cfg(any(not(feature = "profile"), test))]
+    pub fn pieces(&self, at: u64, len: usize) -> impl Iterator<Item = Piece<'_>> {
+        let file: &[u8] = &self.file;
+        let end = at.saturating_add(len as u64);
+        self.parts[self.candidate_range(at, len)]
+            .iter()
+            .filter_map(move |p| {
+                let (from, to) = (at.max(p.offset), end.min(p.end()));
+                if from >= to || !p.answers(at) {
+                    return None;
+                }
+                let new = &file[p.new.clone()];
+                Some(Piece {
+                    place: (from - at) as usize..(to - at) as usize,
+                    bytes: &new[(from - p.offset) as usize..(to - p.offset) as usize],
+                })
+            })
+    }
 }
 
 fn parse(d: &[u8]) -> Option<(u64, u32, Vec<Part>)> {
     let u32_at = |at: usize| {
-        Some(u32::from_le_bytes(d.get(at..at.checked_add(4)?)?.try_into().ok()?))
+        Some(u32::from_le_bytes(
+            d.get(at..at.checked_add(4)?)?.try_into().ok()?,
+        ))
     };
     let u64_at = |at: usize| {
-        Some(u64::from_le_bytes(d.get(at..at.checked_add(8)?)?.try_into().ok()?))
+        Some(u64::from_le_bytes(
+            d.get(at..at.checked_add(8)?)?.try_into().ok()?,
+        ))
     };
     let (version, flags, count, archive) = (u32_at(8)?, u32_at(12)?, u32_at(16)?, u64_at(24)?);
     if d.get(..8)? != b"CARPATCH"
@@ -227,7 +274,11 @@ fn parse(d: &[u8]) -> Option<(u64, u32, Vec<Part>)> {
     let mut parts = Vec::new();
     let mut at = 32usize;
     for _ in 0..count {
-        let (offset, old_len, new_len) = (u64_at(at)?, u64_at(at.checked_add(8)?)?, u64_at(at.checked_add(16)?)?);
+        let (offset, old_len, new_len) = (
+            u64_at(at)?,
+            u64_at(at.checked_add(8)?)?,
+            u64_at(at.checked_add(16)?)?,
+        );
         let (starts, reserved) = (u32_at(at.checked_add(24)?)?, u32_at(at.checked_add(28)?)?);
         at = at.checked_add(32)?;
         if old_len == 0
@@ -241,7 +292,11 @@ fn parse(d: &[u8]) -> Option<(u64, u32, Vec<Part>)> {
         }
         let starts_len = (starts as usize).checked_mul(8)?;
         let payload = at.checked_add(starts_len)?;
-        let new = payload.checked_add(if version == 2 { usize::try_from(old_len).ok()? } else { 32 })?;
+        let new = payload.checked_add(if version == 2 {
+            usize::try_from(old_len).ok()?
+        } else {
+            32
+        })?;
         let end = new.checked_add(usize::try_from(new_len).ok()?)?;
         if end > d.len() {
             return None;
@@ -284,7 +339,12 @@ pub mod tests {
         }
         f.extend(archive.to_le_bytes());
         for (offset, old, new, starts) in parts {
-            for v in [*offset, old.len() as u64, new.len() as u64, starts.len() as u64] {
+            for v in [
+                *offset,
+                old.len() as u64,
+                new.len() as u64,
+                starts.len() as u64,
+            ] {
                 f.extend(v.to_le_bytes());
             }
             starts.iter().for_each(|s| f.extend(s.to_le_bytes()));
@@ -294,7 +354,7 @@ pub mod tests {
         f
     }
 
-    fn v3_file(flags: u32, archive: u64, parts: &[Raw]) -> Vec<u8> {
+    pub fn v3_file(flags: u32, archive: u64, parts: &[Raw]) -> Vec<u8> {
         use sha2::{Digest, Sha256};
 
         let mut f = b"CARPATCH".to_vec();
@@ -303,7 +363,12 @@ pub mod tests {
         }
         f.extend(archive.to_le_bytes());
         for (offset, old, new, starts) in parts {
-            for v in [*offset, old.len() as u64, new.len() as u64, starts.len() as u64] {
+            for v in [
+                *offset,
+                old.len() as u64,
+                new.len() as u64,
+                starts.len() as u64,
+            ] {
                 f.extend(v.to_le_bytes());
             }
             starts.iter().for_each(|s| f.extend(s.to_le_bytes()));
@@ -362,13 +427,30 @@ pub mod tests {
         let p = v3_patch(
             1,
             100,
-            &[(10, b"abc", b"ABC", &[]), (20, b"abc", b"ABCDEF", &[24, 20, 20])],
+            &[
+                (10, b"abc", b"ABC", &[]),
+                (20, b"abc", b"ABCDEF", &[24, 20, 20]),
+            ],
         );
-        assert_eq!((p.archive_size, p.needs_unsigned, p.parts.len()), (100, true, 2));
-        assert_eq!(p.parts[1].starts.clone().into_iter().collect::<Vec<_>>(), vec![20, 20, 24]);
+        assert_eq!(
+            (p.archive_size, p.needs_unsigned, p.parts.len()),
+            (100, true, 2)
+        );
+        assert_eq!(
+            p.parts[1].starts.clone().into_iter().collect::<Vec<_>>(),
+            vec![20, 20, 24]
+        );
         assert_eq!(given(&p, 20, 8), b"ABCDEF..");
-        assert_eq!(given(&p, 24, 2), b"EF", "duplicate starts retain membership behavior");
-        assert_eq!(p.pieces(23, 2).count(), 0, "an unlisted start gets no replacement");
+        assert_eq!(
+            given(&p, 24, 2),
+            b"EF",
+            "duplicate starts retain membership behavior"
+        );
+        assert_eq!(
+            p.pieces(23, 2).count(),
+            0,
+            "an unlisted start gets no replacement"
+        );
     }
 
     #[test]
@@ -378,7 +460,10 @@ pub mod tests {
         for n in 0..good.len() {
             assert!(parse(&good[..n]).is_none(), "cut to {n} bytes");
         }
-        assert!(parse(&[&good[..], b"x"].concat()).is_none(), "a byte too many");
+        assert!(
+            parse(&[&good[..], b"x"].concat()).is_none(),
+            "a byte too many"
+        );
 
         for version in [0, 1, 2, 4, u32::MAX] {
             let mut bad = good.clone();
@@ -418,9 +503,18 @@ pub mod tests {
 
         let mut past_file = good.clone();
         past_file[48..56].copy_from_slice(&5u64.to_le_bytes());
-        assert!(parse(&past_file).is_none(), "replacement ends past the patch file");
-        assert!(parse(&v3_file(0, 12, &[(10, b"abc", b"ABC", &[])])).is_none(), "past the archive's end");
-        assert!(parse(&v3_file(0, 100, &[(10, b"abc", b"ABCD", &[])])).is_none(), "grew without starts");
+        assert!(
+            parse(&past_file).is_none(),
+            "replacement ends past the patch file"
+        );
+        assert!(
+            parse(&v3_file(0, 12, &[(10, b"abc", b"ABC", &[])])).is_none(),
+            "past the archive's end"
+        );
+        assert!(
+            parse(&v3_file(0, 100, &[(10, b"abc", b"ABCD", &[])])).is_none(),
+            "grew without starts"
+        );
         assert!(parse(&v3_file(0, 100, &[])).is_none(), "no parts");
     }
 
@@ -429,7 +523,8 @@ pub mod tests {
         let original: Vec<u8> = (0..2 * (1 << 20) + 17).map(|i| (i % 251) as u8).collect();
         let changed = vec![b'X'; original.len()];
         let p = v3_patch(0, original.len() as u64, &[(0, &original, &changed, &[])]);
-        let dir = std::env::temp_dir().join(format!("real-car-logos-v3-digest-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("real-car-logos-v3-digest-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let matching = dir.join("matching");
         let modified = dir.join("modified");
@@ -437,17 +532,36 @@ pub mod tests {
         let mut different = original.clone();
         different[(1 << 20) + 9] ^= 1;
         std::fs::write(&modified, &different).unwrap();
-        let (matching, modified) = (File::open(&matching).unwrap(), File::open(&modified).unwrap());
+        let (matching, modified) = (
+            File::open(&matching).unwrap(),
+            File::open(&modified).unwrap(),
+        );
         assert!(matching.metadata().unwrap().len() == modified.metadata().unwrap().len());
-        assert!(p.fits(&matching).unwrap(), "the identical original must pass beyond one buffer");
-        assert!(!p.fits(&modified).unwrap(), "one changed byte after the first buffer must fail");
+        assert!(
+            p.fits(&matching).unwrap(),
+            "the identical original must pass beyond one buffer"
+        );
+        assert!(
+            !p.fits(&modified).unwrap(),
+            "one changed byte after the first buffer must fail"
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn a_valid_file_is_read() {
-        let p = patch(1, 100, &[(10, b"abc", b"ABC", &[]), (20, b"abc", b"ABCDEF", &[20, 24])]);
-        assert_eq!((p.archive_size, p.needs_unsigned, p.parts.len()), (100, true, 2));
+        let p = patch(
+            1,
+            100,
+            &[
+                (10, b"abc", b"ABC", &[]),
+                (20, b"abc", b"ABCDEF", &[20, 24]),
+            ],
+        );
+        assert_eq!(
+            (p.archive_size, p.needs_unsigned, p.parts.len()),
+            (100, true, 2)
+        );
         assert!(!patch(0, 100, &[(10, b"abc", b"ABC", &[])]).needs_unsigned);
     }
 
@@ -458,7 +572,10 @@ pub mod tests {
         for n in 0..good.len() {
             assert!(parse(&good[..n]).is_none(), "cut to {n} bytes");
         }
-        assert!(parse(&[&good[..], b"x"].concat()).is_none(), "a byte too many");
+        assert!(
+            parse(&[&good[..], b"x"].concat()).is_none(),
+            "a byte too many"
+        );
         for (at, why) in [(0, "magic"), (8, "version"), (12, "flags"), (16, "count")] {
             let mut bad = good.clone();
             bad[at] ^= 0x40;
@@ -470,8 +587,14 @@ pub mod tests {
             bad[at..at + 8].copy_from_slice(&huge);
             assert!(parse(&bad).is_none(), "a huge number at {at}");
         }
-        assert!(parse(&file(0, 12, &[(10, b"abc", b"ABC", &[])])).is_none(), "past the archive's end");
-        assert!(parse(&file(0, 100, &[(10, b"abc", b"ABCD", &[])])).is_none(), "grew without starts");
+        assert!(
+            parse(&file(0, 12, &[(10, b"abc", b"ABC", &[])])).is_none(),
+            "past the archive's end"
+        );
+        assert!(
+            parse(&file(0, 100, &[(10, b"abc", b"ABCD", &[])])).is_none(),
+            "grew without starts"
+        );
         assert!(parse(&file(0, 100, &[])).is_none(), "no parts");
     }
 
@@ -491,7 +614,11 @@ pub mod tests {
         let new: Vec<u8> = (b'a'..b'a' + 26).collect();
         let p = patch(0, 200, &[(100, &old, &new, &[100, 122])]);
         assert_eq!(given(&p, 100, 30), b"abcdefghijklmnopqrstuvwxyz....");
-        assert_eq!(given(&p, 122, 4), b"wxyz", "a start past the original's end");
+        assert_eq!(
+            given(&p, 122, 4),
+            b"wxyz",
+            "a start past the original's end"
+        );
         assert_eq!(given(&p, 105, 3), b"fgh", "inside the original");
         assert_eq!(given(&p, 119, 2), b"tu", "its last byte");
         assert_eq!(p.pieces(120, 4).count(), 0, "the next entry's first byte");
@@ -545,7 +672,11 @@ pub mod tests {
             .pieces(u64::MAX - 2, 4)
             .map(|piece| (piece.place, piece.bytes.to_vec()))
             .collect();
-        assert_eq!(actual, vec![(0..2, b"YZ".to_vec())], "a saturated read really overlaps the last part");
+        assert_eq!(
+            actual,
+            vec![(0..2, b"YZ".to_vec())],
+            "a saturated read really overlaps the last part"
+        );
     }
 
     #[test]
@@ -559,12 +690,26 @@ pub mod tests {
         let at = 192 * 16;
         let candidates = p.candidate_range(at, 2);
         assert_eq!(candidates.len(), 1);
-        assert!(candidates.len() < p.parts.len(), "a read must not inspect all 512 parts");
+        assert!(
+            candidates.len() < p.parts.len(),
+            "a read must not inspect all 512 parts"
+        );
         assert_eq!(given(&p, at, 2), b"XX");
-        assert_eq!(p.candidate_range(at + 2, 14).len(), 0, "the gap between parts");
+        assert_eq!(
+            p.candidate_range(at + 2, 14).len(),
+            0,
+            "the gap between parts"
+        );
         assert_eq!(p.candidate_range(at, 0).len(), 0, "an empty read");
-        assert_eq!(p.candidate_range(512 * 16, 2).len(), 0, "past the final part");
-        assert!(p.parts.windows(2).all(|pair| pair[0].offset <= pair[1].offset));
+        assert_eq!(
+            p.candidate_range(512 * 16, 2).len(),
+            0,
+            "past the final part"
+        );
+        assert!(p
+            .parts
+            .windows(2)
+            .all(|pair| pair[0].offset <= pair[1].offset));
     }
 
     #[test]
@@ -579,8 +724,16 @@ pub mod tests {
         ];
         let p = patch(0, 200, &parts);
         let candidates = p.candidate_range(111, 3);
-        assert_eq!(candidates.len(), 2, "the long part at 100 and the part at 110");
-        assert_eq!(given(&p, 111, 3), b"BLL", "ascending overlay order is retained");
+        assert_eq!(
+            candidates.len(),
+            2,
+            "the long part at 100 and the part at 110"
+        );
+        assert_eq!(
+            given(&p, 111, 3),
+            b"BLL",
+            "ascending overlay order is retained"
+        );
     }
 
     #[test]
@@ -602,13 +755,27 @@ pub mod tests {
     #[test]
     fn replacement_start_membership_uses_binary_search() {
         let starts: Vec<u64> = (0..2048).flat_map(|start| [start, start]).collect();
-        let p = patch(0, 20_000, &[(10_000, b"1234567890123456", b"ABCDEFGHIJKLMNOP", &starts)]);
-        assert_eq!(p.parts[0].starts.len(), 4096, "duplicate starts remain stored");
+        let p = patch(
+            0,
+            20_000,
+            &[(10_000, b"1234567890123456", b"ABCDEFGHIJKLMNOP", &starts)],
+        );
+        assert_eq!(
+            p.parts[0].starts.len(),
+            4096,
+            "duplicate starts remain stored"
+        );
 
         assert!(p.parts[0].answers(2047));
-        assert!(p.parts[0].start_checks.load(Relaxed) <= 12, "membership must not be linear");
+        assert!(
+            p.parts[0].start_checks.load(Relaxed) <= 12,
+            "membership must not be linear"
+        );
         assert!(!p.parts[0].answers(4096));
-        assert!(p.parts[0].start_checks.load(Relaxed) <= 12, "a miss must not scan every start");
+        assert!(
+            p.parts[0].start_checks.load(Relaxed) <= 12,
+            "a miss must not scan every start"
+        );
     }
 
     #[test]
@@ -616,6 +783,8 @@ pub mod tests {
         let a = patch(0, 100, &[(10, b"abcd", b"ABCD", &[])]);
         let at = |archive, offset| patch(0, archive, &[(offset, b"abcd", b"ABCD", &[])]);
         assert!(a.conflicts(&at(100, 13)) && a.conflicts(&at(100, 7)));
-        assert!(!a.conflicts(&at(100, 14)) && !a.conflicts(&at(100, 6)) && !a.conflicts(&at(200, 10)));
+        assert!(
+            !a.conflicts(&at(100, 14)) && !a.conflicts(&at(100, 6)) && !a.conflicts(&at(200, 10))
+        );
     }
 }

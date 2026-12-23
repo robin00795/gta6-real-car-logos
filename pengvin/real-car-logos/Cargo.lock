@@ -272,6 +272,7 @@ version = "1.9.0"
 dependencies = [
  "anyhow",
  "flate2",
+ "libc",
  "memmap2",
  "patch-builder",
  "pengvin-mod",

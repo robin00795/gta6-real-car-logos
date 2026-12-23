@@ -6,7 +6,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 # The patches are checked by SHA-256 and hold zlib streams made here: Cargo.lock keeps flate2 and
 # miniz_oxide at the versions of src/installer/Cargo.lock. Another version may compress differently.
@@ -17,6 +17,7 @@ flate2 = "1"
 memmap2 = "0.9.12"
 serde_json = "1"
 sha2 = "0.10.9"
+libc = { version = "0.2", optional = true }
 
 [build-dependencies]
 patch-builder = { path = "crates/patch-builder" }
@@ -26,6 +27,14 @@ toml = { version = "1", default-features = false, features = ["parse", "serde", 
 [dev-dependencies]
 patch-builder = { path = "crates/patch-builder" }
 vicerpf-core = { path = "../../src/vicerpf-core" }
+
+[[bin]]
+name = "replay_trace"
+path = "tools/replay_trace.rs"
+required-features = ["profile"]
+
+[features]
+profile = ["dep:libc"]
 
 [profile.release]
 opt-level = 3
