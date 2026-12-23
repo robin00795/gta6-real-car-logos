@@ -36,7 +36,7 @@ ARTIFACTS=/absolute/path/to/isolated-artifacts
 "$KIT/tools/run_real_validation.sh" --output "$ARTIFACTS/validation-v3-real" --run-real-tests
 ```
 
-Only `--run-real-tests` invokes the ignored real-data tests. It retains pack/list summaries, both stdout files and both `/usr/bin/time -v` files. It verifies 39 plans, 1,057 changed entries, 559 pictures, positive compressed-chunk reads, 39 generated plans and exact emitted patch bytes. It verifies 13 languages from pack metadata or recognizable plan paths; `language_evidence` says when a pack does not expose enough information for that independent check. The ignored tests themselves remain mandatory.
+Only `--run-real-tests` invokes the ignored real-data tests. It retains pack/list summaries, both stdout files and both `/usr/bin/time -v` files. It verifies 39 plans, 1,057 changed entries, 559 pictures, positive compressed-chunk reads, 39 generated plans and exact emitted patch bytes. It requires evidence for all 13 languages from pack metadata or recognizable plan paths. Missing or insufficient language evidence fails closed before Cargo starts: `language_evidence` and the error identify the deficiency, and no complete-pass message is printed. The ignored tests themselves remain mandatory after that metadata gate.
 
 For the PR #19 baseline, use its isolated checkout and retain equivalent raw artifacts:
 

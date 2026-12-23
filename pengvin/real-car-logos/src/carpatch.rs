@@ -52,6 +52,15 @@ impl Part {
         self.offset + self.old_len
     }
 
+    #[cfg(feature = "profile")]
+    fn has_start_linear(&self, at: u64) -> bool {
+        self.starts.iter().any(|start| {
+            #[cfg(test)]
+            self.start_checks.fetch_add(1, Relaxed);
+            *start == at
+        })
+    }
+
     fn has_start(&self, at: u64) -> bool {
         let (mut low, mut high) = (0, self.starts.len());
         while low < high {
@@ -70,6 +79,7 @@ impl Part {
     }
 
     /// Whether a read that starts at `at` gets this part.
+    #[cfg(any(not(feature = "profile"), test))]
     fn answers(&self, at: u64) -> bool {
         #[cfg(test)]
         self.start_checks.store(0, Relaxed);
@@ -77,6 +87,18 @@ impl Part {
         self.starts.is_empty()
             || (self.old_len > 16 && at > self.offset && at < self.old_end())
             || self.has_start(at)
+    }
+
+    #[cfg(feature = "profile")]
+    fn answers_profile(&self, at: u64, mode: LookupMode) -> bool {
+        #[cfg(test)]
+        self.start_checks.store(0, Relaxed);
+        self.starts.is_empty()
+            || (self.old_len > 16 && at > self.offset && at < self.old_end())
+            || match mode {
+                LookupMode::Linear => self.has_start_linear(at),
+                LookupMode::Indexed => self.has_start(at),
+            }
     }
 }
 
@@ -97,6 +119,8 @@ pub struct Patch {
     parts: Vec<Part>,
     /// Maximum replacement end among all parts through the same index.
     prefix_ends: Vec<u64>,
+    /// Whether offset sorting cannot change replacement overlay precedence.
+    can_index_by_offset: bool,
 }
 
 impl Patch {
@@ -120,8 +144,18 @@ impl Patch {
     fn parse(name: String, file: Mmap) -> Result<Patch, String> {
         let (archive_size, flags, mut parts) =
             parse(&file).ok_or_else(|| format!("{name}: not a valid .carpatch file"))?;
-        // Stable sorting defines ascending overlay order and keeps serialized order at equal offsets.
-        parts.sort_by_key(|p| p.offset);
+        let can_index_by_offset = parts.iter().enumerate().all(|(i, earlier)| {
+            parts[i + 1..].iter().all(|later| {
+                earlier.offset <= later.offset
+                    || earlier.end() <= later.offset
+                    || later.end() <= earlier.offset
+            })
+        });
+        if can_index_by_offset {
+            // Equal offsets retain their serialized order. Out-of-order overlapping replacements
+            // retain the full ordered path instead of changing their overlay precedence.
+            parts.sort_by_key(|p| p.offset);
+        }
         let mut prefix_ends = Vec::with_capacity(parts.len());
         let mut farthest_end = 0;
         for part in &parts {
@@ -136,6 +170,7 @@ impl Patch {
             file,
             parts,
             prefix_ends,
+            can_index_by_offset,
         })
     }
 
@@ -190,6 +225,9 @@ impl Patch {
         if len == 0 {
             return 0..0;
         }
+        if !self.can_index_by_offset {
+            return 0..self.parts.len();
+        }
         let end = at.saturating_add(len as u64);
         // Before `first`, every prefix maximum is at most `at`, so every such part has ended. An
         // earlier part that still overlaps makes its whole prefix end above `at`, and is included.
@@ -219,7 +257,7 @@ impl Patch {
         self.parts[candidates].iter().filter_map(move |p| {
             metrics.note_candidate();
             let (from, to) = (at.max(p.offset), end.min(p.end()));
-            if from >= to || !p.answers(at) {
+            if from >= to || !p.answers_profile(at, mode) {
                 return None;
             }
             let new = &file[p.new.clone()];
@@ -680,6 +718,41 @@ pub mod tests {
     }
 
     #[test]
+    fn unsorted_serialized_overlaps_keep_their_original_overlay_order() {
+        let fixtures: [(&[Raw], &[u8]); 2] = [
+            (
+                &[
+                    (20, b"12345678", b"dddddddd", &[]),
+                    (15, b"1234567890", b"CCCCCCCCCC", &[]),
+                    (10, b"123", b"BBB", &[]),
+                    (10, b"123", b"AAA", &[]),
+                ],
+                b"AAA..CCCCCCCCCCddd",
+            ),
+            (
+                &[
+                    (20, b"12345678", b"dddddddd", &[]),
+                    (10, b"123", b"AAA", &[]),
+                    (10, b"123", b"BBB", &[]),
+                    (15, b"1234567890", b"CCCCCCCCCC", &[]),
+                ],
+                b"BBB..CCCCCCCCCCddd",
+            ),
+        ];
+
+        for (parts, expected) in fixtures {
+            let p = patch(0, 100, parts);
+            let reference = reference_pieces(parts, 10, 18);
+            let actual: Vec<_> = p
+                .pieces(10, 18)
+                .map(|piece| (piece.place, piece.bytes.to_vec()))
+                .collect();
+            assert_eq!(actual, reference);
+            assert_eq!(given(&p, 10, 18), expected);
+        }
+    }
+
+    #[test]
     fn the_candidate_index_skips_irrelevant_ranges() {
         let mut parts: Vec<Raw> = (0..512)
             .map(|i| (i * 16, b".." as &[u8], b"XX" as &[u8], &[] as &[u64]))
@@ -775,6 +848,39 @@ pub mod tests {
         assert!(
             p.parts[0].start_checks.load(Relaxed) <= 12,
             "a miss must not scan every start"
+        );
+    }
+
+    #[cfg(feature = "profile")]
+    #[test]
+    fn linear_profile_scans_starts_while_indexed_profile_binary_searches() {
+        let starts: Vec<u64> = (0..2048).map(|index| 10_000 + index * 2).collect();
+        let p = patch(
+            0,
+            20_000,
+            &[(10_000, b"1234567890123456", b"ABCDEFGHIJKLMNOP", &starts)],
+        );
+        let metrics = Metrics::default();
+
+        assert_eq!(
+            p.pieces_profile(10_001, 16, LookupMode::Linear, &metrics)
+                .count(),
+            0
+        );
+        assert_eq!(
+            p.parts[0].start_checks.load(Relaxed),
+            2048,
+            "a linear miss must inspect every serialized start"
+        );
+
+        assert_eq!(
+            p.pieces_profile(10_001, 16, LookupMode::Indexed, &metrics)
+                .count(),
+            0
+        );
+        assert!(
+            p.parts[0].start_checks.load(Relaxed) <= 12,
+            "the indexed profile must retain logarithmic membership"
         );
     }
 

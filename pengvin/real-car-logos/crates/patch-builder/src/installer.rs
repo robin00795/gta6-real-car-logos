@@ -45,6 +45,15 @@ mod windows {
             };
             build_all_with_format(game, &self.0, to, format)
         }
+
+        /// Builds V3 while checking space before each native output is written.
+        pub fn build_v3_checked<F>(&self, game: &Path, to: &Path, before_write: F) -> Result<()>
+        where
+            F: FnMut(u64, u64, &str) -> Result<()>,
+        {
+            check_game(game, &self.0)?;
+            build_all_with_format_checked(game, &self.0, to, PatchFormat::V3, before_write)
+        }
     }
 
     /// The archive a patch changes, inside `top`.

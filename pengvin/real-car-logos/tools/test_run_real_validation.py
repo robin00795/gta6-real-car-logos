@@ -231,6 +231,20 @@ class ValidationScriptTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertRegex(result.stderr, "header length|truncated")
 
+    def test_real_mode_fails_closed_when_language_evidence_is_missing(self):
+        value = self.make_pack(self.pak)
+        del value["languages"]
+        encoded = json.dumps(value).encode("utf-8")
+        self.pak.write_bytes(b"LOGOPAK1" + struct.pack("<Q", len(encoded)) + encoded)
+        output = self.output()
+
+        result = self.invoke(output, ["--run-real-tests"])
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertRegex(result.stderr, "13 languages|additional evidence")
+        self.assertNotIn("validation passed", result.stdout)
+        self.assertFalse(self.cargo_log.exists(), "content tests ran without language evidence")
+
     def test_explicit_real_mode_runs_only_ignored_build_and_every_and_keeps_raw_outputs(self):
         output = self.output()
         result = self.invoke(output, ["--run-real-tests"])
@@ -250,6 +264,8 @@ class ValidationScriptTests(unittest.TestCase):
         self.assertEqual(summary["entries"], 1057)
         self.assertEqual(summary["pictures"], 559)
         self.assertEqual(summary["languages"], 13)
+        self.assertTrue(summary["languages_verified"])
+        self.assertIn("Real-data validation passed", result.stdout)
         self.assertEqual(summary["generated_plans"], 39)
         self.assertEqual(summary["patch_bytes"], 39)
 

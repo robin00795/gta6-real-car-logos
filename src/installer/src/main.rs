@@ -471,8 +471,32 @@ fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
 }
 
 fn build_all_with_format(game: &Path, pack: &Pack, to: &Path, format: PatchFormat) -> Result<()> {
+    build_all_with_format_checked(game, pack, to, format, |_, _, _| Ok(()))
+}
+
+fn build_all_with_format_checked<F>(
+    game: &Path,
+    pack: &Pack,
+    to: &Path,
+    format: PatchFormat,
+    mut before_v3_write: F,
+) -> Result<()>
+where
+    F: FnMut(u64, u64, &str) -> Result<()>,
+{
     let exe = Exe::load(&game.join("game_scarlett_master.exe"))?;
+    let mut emitted = 0u64;
     let list = patches(pack)?;
+    let mut write_patch = |out: &str, c: &[u8]| -> Result<()> {
+        if format == PatchFormat::V3 {
+            before_v3_write(emitted, c.len() as u64, out)?;
+        }
+        std::fs::write(to.join(out), c).with_context(|| format!("{out} : {NO_ROOM}"))?;
+        emitted = emitted
+            .checked_add(c.len() as u64)
+            .context("patches are too large")?;
+        Ok(())
+    };
     for (k, p) in list.iter().enumerate() {
         let out = text(p, "out")?;
         ensure!(Path::new(out).components().count() == 1 && out.ends_with(".carpatch"), "logos.pak : nom refuse / bad name");
@@ -482,11 +506,15 @@ fn build_all_with_format(game: &Path, pack: &Pack, to: &Path, format: PatchForma
             let places: Vec<(u64, usize)> = serde_json::from_value(p["places"].clone())?;
             let mut d = Vec::new();
             ZlibDecoder::new(packed(pack, &p["entries"][0])?).read_to_end(&mut d)?;
+            if format == PatchFormat::V3 {
+                let expected_v2 = raw_carpatch_with_format(&archive, &places, &d, PatchFormat::V2)?;
+                ensure!(sha(&expected_v2) == text(p, "sha")?, "{out} : {VERSION}");
+            }
             let c = raw_carpatch_with_format(&archive, &places, &d, format)?;
             if format == PatchFormat::V2 {
                 ensure!(sha(&c) == text(p, "sha")?, "{out} : {VERSION}");
             }
-            std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
+            write_patch(out, &c)?;
             continue;
         }
         let a = descend(&exe, Archive::open(&exe, &archive)?, &nested_of(p))?;
@@ -508,7 +536,7 @@ fn build_all_with_format(game: &Path, pack: &Pack, to: &Path, format: PatchForma
                 "{out} : resultat inattendu / unexpected result"
             );
         }
-        std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
+        write_patch(out, &c)?;
     }
     Ok(())
 }

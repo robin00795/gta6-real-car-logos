@@ -161,8 +161,8 @@ if entries != 1057:
     raise SystemExit(f"run_real_validation: expected 1057 entries, found {entries}")
 if pictures != 559:
     raise SystemExit(f"run_real_validation: expected 559 pictures, found {pictures}")
-if language_count is not None and language_count != 13:
-    raise SystemExit(f"run_real_validation: expected 13 languages, found {language_count} via {language_source}")
+if language_count != 13:
+    raise SystemExit(f"run_real_validation: expected 13 languages with pack or plan evidence, found {language_count} via {language_source}; additional language evidence is required")
 print(json.dumps({
     "plans": len(plans),
     "entries": entries,

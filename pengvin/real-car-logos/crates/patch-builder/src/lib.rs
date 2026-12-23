@@ -20,6 +20,46 @@ const OLD: &str = "patches.old";
 const SPARE: u64 = 100 << 20;
 const NATIVE_FORMAT: u64 = 3;
 
+#[cfg(test)]
+thread_local! {
+    static RENAME_FAULTS: std::cell::RefCell<Vec<(PathBuf, PathBuf)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static REMOVE_FAULTS: std::cell::RefCell<Vec<PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
+    static FREE_SPACE_OVERRIDE: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
+}
+
+fn rename(source: &Path, destination: &Path) -> std::io::Result<()> {
+    #[cfg(test)]
+    if RENAME_FAULTS.with(|faults| {
+        let mut faults = faults.borrow_mut();
+        let Some(index) = faults
+            .iter()
+            .position(|(from, to)| from == source && to == destination)
+        else {
+            return false;
+        };
+        faults.remove(index);
+        true
+    }) {
+        return Err(std::io::Error::other("injected rename failure"));
+    }
+    fs::rename(source, destination)
+}
+
+fn remove_dir_all(path: &Path) -> std::io::Result<()> {
+    #[cfg(test)]
+    if REMOVE_FAULTS.with(|faults| {
+        let mut faults = faults.borrow_mut();
+        let Some(index) = faults.iter().position(|fault| fault == path) else {
+            return false;
+        };
+        faults.remove(index);
+        true
+    }) {
+        return Err(std::io::Error::other("injected cleanup failure"));
+    }
+    fs::remove_dir_all(path)
+}
+
 pub struct Builder {
     pub game: PathBuf,
     /// The mod's data folder.
@@ -39,13 +79,15 @@ impl Builder {
         list::read(&self.data).is_some_and(|list| {
             list["pack"] == pack_sha
                 && list::fits_game(&list, &self.game)
-                && list["patches"].as_array().is_some_and(|all| all.iter().all(|p| sound(p).unwrap_or(false)))
+                && list["patches"]
+                    .as_array()
+                    .is_some_and(|all| all.iter().all(|p| sound(p).unwrap_or(false)))
         })
     }
 
     /// Builds native v3 patches and puts them in place of the former ones. Takes minutes.
     pub fn build(&self, pack_path: &Path) -> Result<()> {
-        self.clean();
+        self.clean()?;
         let built_from = sha256_file(pack_path)?;
         let pack = Differences::open(pack_path)?;
         let mut archives = Map::new();
@@ -56,11 +98,31 @@ impl Builder {
         fs::create_dir_all(&self.data).with_context(|| self.data.display().to_string())?;
         // Measure before writing: the former and new trees briefly coexist during replacement.
         let free = free_space(&self.data)?;
+        ensure!(
+            free >= SPARE,
+            "{} MB free in {}, {} MB needed",
+            free >> 20,
+            self.data.display(),
+            SPARE >> 20
+        );
 
         let temp = self.data.join(TEMP);
         fs::create_dir_all(&temp).with_context(|| temp.display().to_string())?;
         let built = pack
-            .build_with_format(&self.game, &temp, NativePatchFormat::V3)
+            .build_v3_checked(&self.game, &temp, |emitted, next, out| {
+                let needed = emitted
+                    .checked_add(next)
+                    .and_then(|bytes| bytes.checked_add(SPARE))
+                    .context("patches are too large")?;
+                ensure!(
+                    free >= needed,
+                    "{out}: {} MB free in {}, {} MB needed",
+                    free >> 20,
+                    self.data.display(),
+                    needed >> 20
+                );
+                Ok(())
+            })
             .and_then(|()| {
                 let (mut patches, mut bytes) = (Vec::new(), 0u64);
                 for p in pack.patches()? {
@@ -90,8 +152,16 @@ impl Builder {
                 fs::write(temp.join(LIST), serde_json::to_vec_pretty(&list)?)?;
                 self.replace()
             });
-        self.clean();
-        built
+        let cleaned = self.clean();
+        match (built, cleaned) {
+            (Err(build), Err(cleanup)) => {
+                Err(build.context(format!("cleanup/recovery also failed: {cleanup:#}")))
+            }
+            (built, cleaned) => {
+                cleaned?;
+                built
+            }
+        }
     }
 
     /// Puts the new patches in place of the former ones. Those may be in use, and some file systems (NTFS
@@ -100,29 +170,94 @@ impl Builder {
         let [ready, temp, old] = [READY, TEMP, OLD].map(|name| self.data.join(name));
         let former = ready.exists();
         if former {
-            fs::rename(&ready, &old).with_context(|| ready.display().to_string())?;
+            rename(&ready, &old).with_context(|| ready.display().to_string())?;
         }
-        let moved = fs::rename(&temp, &ready).with_context(|| ready.display().to_string());
-        if moved.is_err() && former {
-            let _ = fs::rename(&old, &ready);
+        let moved = rename(&temp, &ready).with_context(|| ready.display().to_string());
+        if let Err(error) = moved {
+            if former {
+                if let Err(recovery) = rename(&old, &ready)
+                    .with_context(|| format!("failed to restore {}", ready.display()))
+                {
+                    return Err(error.context(format!("rollback also failed: {recovery:#}")));
+                }
+            }
+            return Err(error);
         }
-        moved
+        Ok(())
     }
 
     /// Takes away the former patches and what a build that did not end has left.
-    fn clean(&self) {
-        for name in [TEMP, OLD] {
-            let _ = fs::remove_dir_all(self.data.join(name));
+    fn clean(&self) -> Result<()> {
+        let [ready, temp, old] = [READY, TEMP, OLD].map(|name| self.data.join(name));
+        if !ready.exists() && old.exists() && complete_tree(&old)? {
+            rename(&old, &ready)
+                .with_context(|| format!("failed to recover complete backup {}", old.display()))?;
         }
+        if temp.exists() {
+            remove_dir_all(&temp).with_context(|| temp.display().to_string())?;
+        }
+        if old.exists() && complete_tree(&ready)? {
+            remove_dir_all(&old).with_context(|| old.display().to_string())?;
+        }
+        Ok(())
     }
 }
 
+fn complete_tree(tree: &Path) -> Result<bool> {
+    let encoded = match fs::read(tree.join(LIST)) {
+        Ok(encoded) => encoded,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error).with_context(|| tree.display().to_string()),
+    };
+    let Ok(list) = serde_json::from_slice::<Value>(&encoded) else {
+        return Ok(false);
+    };
+    let Some(patches) = list["patches"]
+        .as_array()
+        .filter(|patches| !patches.is_empty())
+    else {
+        return Ok(false);
+    };
+    for patch in patches {
+        let (Ok(out), Ok(expected_sha), Some(expected_bytes)) = (
+            text(patch, "out"),
+            text(patch, "sha"),
+            patch["bytes"].as_u64(),
+        ) else {
+            return Ok(false);
+        };
+        if Path::new(out).components().count() != 1 {
+            return Ok(false);
+        }
+        let file = tree.join(out);
+        match fs::metadata(&file) {
+            Ok(metadata) if metadata.is_file() && metadata.len() == expected_bytes => {}
+            Ok(_) => return Ok(false),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(error) => return Err(error).with_context(|| file.display().to_string()),
+        }
+        if sha256_file(&file)? != expected_sha {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 fn free_space(dir: &Path) -> Result<u64> {
+    #[cfg(test)]
+    if let Some(free) = FREE_SPACE_OVERRIDE.get() {
+        return Ok(free);
+    }
     let path = CString::new(dir.as_os_str().as_bytes())?;
     // SAFETY: statvfs is plain numbers, for which zeros are valid.
     let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
     // SAFETY: `path` ends with NUL and `s` is writable.
-    ensure!(unsafe { libc::statvfs(path.as_ptr(), &mut s) } == 0, "{}: {}", dir.display(), std::io::Error::last_os_error());
+    ensure!(
+        unsafe { libc::statvfs(path.as_ptr(), &mut s) } == 0,
+        "{}: {}",
+        dir.display(),
+        std::io::Error::last_os_error()
+    );
     Ok(s.f_bavail * s.f_frsize)
 }
 
@@ -228,27 +363,91 @@ mod tests {
         pack
     }
 
+    fn synthetic_pair_pack(b: &Builder) -> PathBuf {
+        let pack = synthetic_pack(b, None);
+        let encoded = fs::read(&pack).unwrap();
+        let old_head_len = u64::from_le_bytes(encoded[8..16].try_into().unwrap()) as usize;
+        let mut head: Value = serde_json::from_slice(&encoded[16..16 + old_head_len]).unwrap();
+        let mut second = head["patches"][0].clone();
+        second["out"] = json!("second.carpatch");
+        head["patches"].as_array_mut().unwrap().push(second);
+        let new_head = serde_json::to_vec(&head).unwrap();
+        fs::write(
+            &pack,
+            [
+                b"LOGOPAK1".as_slice(),
+                &(new_head.len() as u64).to_le_bytes(),
+                &new_head,
+                &encoded[16 + old_head_len..],
+            ]
+            .concat(),
+        )
+        .unwrap();
+        pack
+    }
+
     /// A builder in a folder of its own, with patches in place.
     fn builder(name: &str) -> Builder {
-        let dir = std::env::temp_dir().join(format!("real-car-logos-{}-{name}", std::process::id()));
-        let builder = Builder { game: dir.join("game"), data: dir.join("data") };
+        let dir =
+            std::env::temp_dir().join(format!("real-car-logos-{}-{name}", std::process::id()));
+        let builder = Builder {
+            game: dir.join("game"),
+            data: dir.join("data"),
+        };
         fs::create_dir_all(&builder.game).unwrap();
         fs::create_dir_all(builder.data.join(READY)).unwrap();
         fs::write(builder.data.join(READY).join("former"), "").unwrap();
         builder
     }
 
+    struct FreeSpaceOverride;
+
+    impl Drop for FreeSpaceOverride {
+        fn drop(&mut self) {
+            FREE_SPACE_OVERRIDE.set(None);
+        }
+    }
+
+    fn set_free_space(free: u64) -> FreeSpaceOverride {
+        FREE_SPACE_OVERRIDE.set(Some(free));
+        FreeSpaceOverride
+    }
+
+    fn fail_temp_cleanup_once(b: &Builder) {
+        REMOVE_FAULTS.with(|faults| faults.borrow_mut().push(b.data.join(TEMP)));
+    }
+
+    fn fail_rename_once(b: &Builder, source: &str, destination: &str) {
+        RENAME_FAULTS.with(|faults| {
+            faults
+                .borrow_mut()
+                .push((b.data.join(source), b.data.join(destination)));
+        });
+    }
+
     #[test]
     fn new_patches_replace_the_former_ones() {
         let b = builder("replace");
         assert!(b.replace().is_err(), "nothing was built");
-        assert!(b.data.join(READY).join("former").exists(), "the former ones are back");
+        assert!(
+            b.data.join(READY).join("former").exists(),
+            "the former ones are back"
+        );
         fs::create_dir(b.data.join(TEMP)).unwrap();
         fs::write(b.data.join(TEMP).join("new"), "").unwrap();
+        fs::write(
+            b.data.join(TEMP).join(LIST),
+            json!({"patches": [{"out": "new", "sha": sha256(b""), "bytes": 0}]}).to_string(),
+        )
+        .unwrap();
         b.replace().unwrap();
-        b.clean();
+        b.clean().unwrap();
         assert!(b.data.join(READY).join("new").exists());
-        assert_eq!(fs::read_dir(&b.data).unwrap().count(), 1, "only the new ones are left");
+        assert_eq!(
+            fs::read_dir(&b.data).unwrap().count(),
+            1,
+            "only the new ones are left"
+        );
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 
@@ -257,7 +456,11 @@ mod tests {
         let b = builder("stale");
         let head = br#"{"patches":[]}"#;
         let pack = b.data.join("logos.pak");
-        fs::write(&pack, [b"LOGOPAK1", &(head.len() as u64).to_le_bytes()[..], head].concat()).unwrap();
+        fs::write(
+            &pack,
+            [b"LOGOPAK1", &(head.len() as u64).to_le_bytes()[..], head].concat(),
+        )
+        .unwrap();
         let archive = b.game.join("a.rpf");
         fs::write(&archive, "a").unwrap();
         let list = json!({"archives": {"a.rpf": stamp(&archive).unwrap()}});
@@ -320,6 +523,65 @@ mod tests {
     }
 
     #[test]
+    fn a_same_size_modified_raw_archive_fails_v3_original_validation() {
+        let b = builder("v3-modified-raw-original");
+        let pack = synthetic_pack(&b, None);
+        let archive = b.game.join("pictures.rpf");
+        let mut modified = fs::read(&archive).unwrap();
+        modified[2] ^= 1;
+        fs::write(&archive, modified).unwrap();
+
+        let error = b.build(&pack).unwrap_err();
+
+        assert!(
+            format!("{error:#}").contains("pictures.carpatch"),
+            "the rejected patch must identify the failed original validation: {error:#}"
+        );
+        assert!(!b.data.join(READY).join("pictures.carpatch").exists());
+        assert!(b.data.join(READY).join("former").exists());
+        assert!(!b.data.join(TEMP).exists());
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn insufficient_reserve_fails_before_any_v3_output_write() {
+        let b = builder("v3-early-space-gate");
+        let pack = synthetic_pack(&b, None);
+        let _free = set_free_space(SPARE - 1);
+        fail_temp_cleanup_once(&b);
+
+        let error = b.build(&pack).unwrap_err();
+
+        assert!(format!("{error:#}").contains("MB free"), "{error:#}");
+        assert!(
+            !b.data.join(TEMP).exists(),
+            "the output tree was generated before the reserve check"
+        );
+        assert!(b.data.join(READY).join("former").exists());
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn progressive_space_accounting_stops_before_the_next_v3_output() {
+        let b = builder("v3-progressive-space-gate");
+        let pack = synthetic_pair_pack(&b);
+        let _free = set_free_space(SPARE + 165);
+        fail_temp_cleanup_once(&b);
+
+        let error = b.build(&pack).unwrap_err();
+
+        assert!(format!("{error:#}").contains("MB free"), "{error:#}");
+        let temp = b.data.join(TEMP);
+        assert!(temp.join("pictures.carpatch").is_file());
+        assert!(
+            !temp.join("second.carpatch").exists(),
+            "the second output was written before its progressive space check"
+        );
+        assert!(b.data.join(READY).join("former").exists());
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
     fn free_space_accounting_ignores_the_v2_plan_size() {
         let b = builder("v3-space");
         let pack = synthetic_pack(&b, Some(1 << 62));
@@ -369,6 +631,72 @@ mod tests {
             !b.up_to_date("same"),
             "legacy v2 must be rebuilt even though its files are intact"
         );
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_second_rename_failure_rolls_back_to_the_complete_former_tree() {
+        let b = builder("second-rename-failure");
+        let pack = synthetic_pack(&b, None);
+        b.build(&pack).unwrap();
+        let expected = fs::read(b.data.join(READY).join("pictures.carpatch")).unwrap();
+        fail_rename_once(&b, TEMP, READY);
+
+        assert!(b.build(&pack).is_err());
+
+        assert_eq!(
+            fs::read(b.data.join(READY).join("pictures.carpatch")).unwrap(),
+            expected
+        );
+        assert!(!b.data.join(OLD).exists());
+        assert!(!b.data.join(TEMP).exists());
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn failed_second_rename_and_rollback_remain_recoverable_by_cleanup() {
+        let b = builder("second-rename-and-rollback-failure");
+        let pack = synthetic_pack(&b, None);
+        b.build(&pack).unwrap();
+        let expected = fs::read(b.data.join(READY).join("pictures.carpatch")).unwrap();
+        fail_rename_once(&b, TEMP, READY);
+        fail_rename_once(&b, OLD, READY);
+
+        let error = b.build(&pack).unwrap_err();
+
+        assert!(format!("{error:#}").contains("injected rename failure"));
+        assert_eq!(
+            fs::read(b.data.join(READY).join("pictures.carpatch")).unwrap(),
+            expected
+        );
+        assert!(!b.data.join(OLD).exists());
+        assert!(!b.data.join(TEMP).exists());
+        assert!(b.up_to_date(&sha256_file(&pack).unwrap()));
+        fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn cleanup_recovers_a_complete_backup_after_an_interrupted_replacement() {
+        let b = builder("recover-interrupted-replacement");
+        let pack = synthetic_pack(&b, None);
+        b.build(&pack).unwrap();
+        let expected_patch = fs::read(b.data.join(READY).join("pictures.carpatch")).unwrap();
+        let expected_list = fs::read(b.data.join(READY).join(LIST)).unwrap();
+        fs::rename(b.data.join(READY), b.data.join(OLD)).unwrap();
+
+        b.clean().unwrap();
+        b.clean().unwrap();
+
+        assert!(!b.data.join(OLD).exists());
+        assert_eq!(
+            fs::read(b.data.join(READY).join("pictures.carpatch")).unwrap(),
+            expected_patch
+        );
+        assert_eq!(
+            fs::read(b.data.join(READY).join(LIST)).unwrap(),
+            expected_list
+        );
+        assert!(b.up_to_date(&sha256_file(&pack).unwrap()));
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 
