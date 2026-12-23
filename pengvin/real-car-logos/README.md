@@ -48,6 +48,8 @@ The built `.so` alone is not enough for another player: each one must build the 
 
 `cargo test --workspace` runs the tests, without the game; `src/real_data.rs` says how to run those that need it. Real-game correctness checks and benchmark scripts are for the user to run separately; the ordinary test suite never launches the game.
 
+[The performance runbook](docs/PERFORMANCE.md) provides an explicit dry-run/real-test validation script, replay controls, cache-off and 32/64/128 MiB tuning runs, an alternating warmup-plus-three-repetition protocol, and a comparator for actual raw JSON reports. Its optional host patch is laboratory-only and is never needed by the production mod. All patched-host results are diagnostic and non-shareable; the kit itself launches no game.
+
 `Cargo.lock` keeps `flate2` and `miniz_oxide` at the versions the Windows installer uses. The patches are checked by SHA-256, and another version may compress differently.
 
 ## Credits

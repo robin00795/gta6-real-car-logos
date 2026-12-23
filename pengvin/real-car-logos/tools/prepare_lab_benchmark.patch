@@ -1,0 +1,46 @@
+diff --git a/apps/pengvin/src/benchmark/cli.rs b/apps/pengvin/src/benchmark/cli.rs
+--- a/apps/pengvin/src/benchmark/cli.rs
++++ b/apps/pengvin/src/benchmark/cli.rs
+@@ -219,10 +219,15 @@ fn launch(cli: &Cli, reporter: &Reporter) -> Result<ExitCode, Failure> {
+     let route = manual.as_deref().map_or(RouteSelection::BuiltIn, RouteSelection::Manual);
+     let mut asked = cli.config.asked(None, cli.precompile)?;
+     let mut layer = SettingsLayer::default();
+     if manual.is_none() {
+         if cli.task.is_none() {
+             layer.display.frame_interval = Some(pengvin_loader::frame_rate::Interval::Ms(0.));
+         }
+-        layer.title.mods = Some(None);
++        // Stock clears mods for the built-in route. Only an exact opt-in keeps the
++        // explicitly configured isolated mod directory for a diagnostic lab run.
++        let lab = std::env::var_os("PENGVIN_LAB_MOD_BENCHMARK").is_some_and(|value| value == "1");
++        if !lab {
++            layer.title.mods = Some(None);
++        }
+     }
+     let keep_fg = cli.allow_fg || cli.capture_fg.is_some();
+     layer.dev.benchmark_allow_fg = Some(keep_fg);
+diff --git a/apps/pengvin/src/title.rs b/apps/pengvin/src/title.rs
+--- a/apps/pengvin/src/title.rs
++++ b/apps/pengvin/src/title.rs
+@@ -264,12 +264,17 @@ fn finish_play() {
+ }
+
+ /// Whether this is a downtown or flight route run, which loads no mods.
+ fn route_run() -> bool {
+-    matches!(
+-        pengvin_loader::settings::settings().script.as_ref().map(|s| &s.route),
+-        Some(pengvin_loader::route::Route::RushHour | pengvin_loader::route::Route::Downtown | pengvin_loader::route::Route::Flight(_))
+-    )
++    // Preserve every stock route exclusion unless this exact diagnostic opt-in
++    // is present. In particular, this affects mod startup, loading and Smart
++    // precompile consistently for every lab candidate.
++    let lab = std::env::var_os("PENGVIN_LAB_MOD_BENCHMARK").is_some_and(|value| value == "1");
++    !lab
++        && matches!(
++            pengvin_loader::settings::settings().script.as_ref().map(|s| &s.route),
++            Some(pengvin_loader::route::Route::RushHour | pengvin_loader::route::Route::Downtown | pengvin_loader::route::Route::Flight(_))
++        )
+ }
+
+ pub fn run(exe: &Path, mode: Mode) -> Result<()> {
+     use pengvin_hle::{HleResolver, HostPolicy};
