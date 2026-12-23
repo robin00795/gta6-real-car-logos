@@ -16,6 +16,8 @@ use std::ops::Range;
 use std::os::unix::fs::FileExt;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
+#[cfg(test)]
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 const NEEDS_UNSIGNED: u32 = 1;
 const MAX_STARTS: u32 = 4096;
@@ -34,6 +36,8 @@ struct Part {
     old_len: u64,
     original: Original,
     new: Range<usize>,
+    #[cfg(test)]
+    start_checks: AtomicUsize,
 }
 
 impl Part {
@@ -46,12 +50,31 @@ impl Part {
         self.offset + self.old_len
     }
 
+    fn has_start(&self, at: u64) -> bool {
+        let (mut low, mut high) = (0, self.starts.len());
+        while low < high {
+            #[cfg(test)]
+            self.start_checks.fetch_add(1, Relaxed);
+            let middle = low + (high - low) / 2;
+            if self.starts[middle] < at {
+                low = middle + 1;
+            } else if self.starts[middle] > at {
+                high = middle;
+            } else {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Whether a read that starts at `at` gets this part.
     fn answers(&self, at: u64) -> bool {
+        #[cfg(test)]
+        self.start_checks.store(0, Relaxed);
         // An added entry has 16 old bytes; the others also answer a read that goes on inside them.
         self.starts.is_empty()
             || (self.old_len > 16 && at > self.offset && at < self.old_end())
-            || self.starts.contains(&at)
+            || self.has_start(at)
     }
 }
 
@@ -70,6 +93,8 @@ pub struct Patch {
     pub used: AtomicBool,
     file: Mmap,
     parts: Vec<Part>,
+    /// Maximum replacement end among all parts through the same index.
+    prefix_ends: Vec<u64>,
 }
 
 impl Patch {
@@ -87,7 +112,16 @@ impl Patch {
     }
 
     fn parse(name: String, file: Mmap) -> Result<Patch, String> {
-        let (archive_size, flags, parts) = parse(&file).ok_or_else(|| format!("{name}: not a valid .carpatch file"))?;
+        let (archive_size, flags, mut parts) =
+            parse(&file).ok_or_else(|| format!("{name}: not a valid .carpatch file"))?;
+        // Stable sorting defines ascending overlay order and keeps serialized order at equal offsets.
+        parts.sort_by_key(|p| p.offset);
+        let mut prefix_ends = Vec::with_capacity(parts.len());
+        let mut farthest_end = 0;
+        for part in &parts {
+            farthest_end = farthest_end.max(part.end());
+            prefix_ends.push(farthest_end);
+        }
         Ok(Patch {
             name,
             archive_size,
@@ -95,6 +129,7 @@ impl Patch {
             used: AtomicBool::new(false),
             file,
             parts,
+            prefix_ends,
         })
     }
 
@@ -142,11 +177,24 @@ impl Patch {
         Ok(true)
     }
 
+    fn candidate_range(&self, at: u64, len: usize) -> Range<usize> {
+        if len == 0 {
+            return 0..0;
+        }
+        let end = at.saturating_add(len as u64);
+        // Before `first`, every prefix maximum is at most `at`, so every such part has ended. An
+        // earlier part that still overlaps makes its whole prefix end above `at`, and is included.
+        let first = self.prefix_ends.partition_point(|prefix_end| *prefix_end <= at);
+        // Sorted offsets let us exclude the first part at or beyond the read end and all after it.
+        let last = first + self.parts[first..].partition_point(|part| part.offset < end);
+        first..last
+    }
+
     /// What this patch gives to a read of `len` bytes at `at`, in the order it is to be written.
     pub fn pieces(&self, at: u64, len: usize) -> impl Iterator<Item = Piece<'_>> {
         let file: &[u8] = &self.file;
         let end = at.saturating_add(len as u64);
-        self.parts.iter().filter_map(move |p| {
+        self.parts[self.candidate_range(at, len)].iter().filter_map(move |p| {
             let (from, to) = (at.max(p.offset), end.min(p.end()));
             if from >= to || !p.answers(at) {
                 return None;
@@ -208,7 +256,15 @@ fn parse(d: &[u8]) -> Option<(u64, u32, Vec<Part>)> {
         } else {
             Original::Sha256(d.get(payload..new)?.try_into().ok()?)
         };
-        parts.push(Part { offset, starts: owned_starts, old_len, original, new: new..end });
+        parts.push(Part {
+            offset,
+            starts: owned_starts,
+            old_len,
+            original,
+            new: new..end,
+            #[cfg(test)]
+            start_checks: AtomicUsize::new(0),
+        });
         at = end;
     }
     (at == d.len()).then_some((archive, flags, parts))
@@ -277,6 +333,28 @@ pub mod tests {
             out[piece.place].copy_from_slice(piece.bytes);
         }
         out
+    }
+
+    /// A deliberately simple V2 read implementation. Fixtures are serialized in overlay order.
+    pub fn reference_pieces(parts: &[Raw], at: u64, len: usize) -> Vec<(Range<usize>, Vec<u8>)> {
+        let end = at.saturating_add(len as u64);
+        parts
+            .iter()
+            .filter_map(|&(offset, old, new, starts)| {
+                let old_end = offset + old.len() as u64;
+                let answers = starts.is_empty()
+                    || (old.len() > 16 && at > offset && at < old_end)
+                    || starts.contains(&at);
+                let (from, to) = (at.max(offset), end.min(offset + new.len() as u64));
+                if !answers || from >= to {
+                    return None;
+                }
+                Some((
+                    (from - at) as usize..(to - at) as usize,
+                    new[(from - offset) as usize..(to - offset) as usize].to_vec(),
+                ))
+            })
+            .collect()
     }
 
     #[test]
@@ -422,6 +500,107 @@ pub mod tests {
         let p = patch(0, 200, &[(100, &old[..16], &new, &[100])]);
         assert_eq!(p.pieces(101, 4).count(), 0);
         assert_eq!(given(&p, 100, 4), b"abcd");
+    }
+
+    #[test]
+    fn indexed_pieces_match_the_exhaustive_v2_reference() {
+        let long_old = [b'o'; 40];
+        let long_new = [b'L'; 40];
+        let parts: Vec<Raw> = vec![
+            (4, &long_old, &long_new, &[]),
+            (
+                16,
+                b"12345678901234567890",
+                b"abcdefghijklmnopqrstuvwxyz",
+                &[12, 16, 22, 22, 40, 41],
+            ),
+            (16, b"1234567890123456", b"UVWXYZ", &[16, 20]),
+            (24, b"abcd", b"wxyz", &[]),
+            (60, b"abc", b"123", &[]),
+            (60, b"abc", b"ghi", &[]),
+            (85, b"no", b"NO", &[]),
+        ];
+        let p = patch(0, 128, &parts);
+        for at in 0..=100 {
+            for len in 0..=32 {
+                let expected = reference_pieces(&parts, at, len);
+                let actual: Vec<_> = p
+                    .pieces(at, len)
+                    .map(|piece| (piece.place, piece.bytes.to_vec()))
+                    .collect();
+                assert_eq!(actual, expected, "read at {at} of {len} bytes");
+            }
+        }
+        for len in 0..8 {
+            assert_eq!(
+                p.pieces(u64::MAX - 2, len).count(),
+                reference_pieces(&parts, u64::MAX - 2, len).len(),
+                "saturating read end, len {len}",
+            );
+        }
+    }
+
+    #[test]
+    fn the_candidate_index_skips_irrelevant_ranges() {
+        let mut parts: Vec<Raw> = (0..512)
+            .map(|i| (i * 16, b".." as &[u8], b"XX" as &[u8], &[] as &[u64]))
+            .collect();
+        parts.reverse();
+        let p = patch(0, 512 * 16, &parts);
+
+        let at = 192 * 16;
+        let candidates = p.candidate_range(at, 2);
+        assert_eq!(candidates.len(), 1);
+        assert!(candidates.len() < p.parts.len(), "a read must not inspect all 512 parts");
+        assert_eq!(given(&p, at, 2), b"XX");
+        assert_eq!(p.candidate_range(at + 2, 14).len(), 0, "the gap between parts");
+        assert_eq!(p.candidate_range(at, 0).len(), 0, "an empty read");
+        assert_eq!(p.candidate_range(512 * 16, 2).len(), 0, "past the final part");
+        assert!(p.parts.windows(2).all(|pair| pair[0].offset <= pair[1].offset));
+    }
+
+    #[test]
+    fn prefix_ends_keep_an_earlier_long_candidate() {
+        let long_old = [b'o'; 30];
+        let long_new = [b'L'; 30];
+        let parts: Vec<Raw> = vec![
+            (0, b"aa", b"AA", &[]),
+            (100, &long_old, &long_new, &[]),
+            (110, b"bb", b"BB", &[]),
+            (140, b"cc", b"CC", &[]),
+        ];
+        let p = patch(0, 200, &parts);
+        let candidates = p.candidate_range(111, 3);
+        assert_eq!(candidates.len(), 2, "the long part at 100 and the part at 110");
+        assert_eq!(given(&p, 111, 3), b"BLL", "ascending overlay order is retained");
+    }
+
+    #[test]
+    fn equal_offsets_keep_their_serialized_overlay_order() {
+        let p = patch(
+            0,
+            50,
+            &[
+                (10, b"aa", b"first", &[10]),
+                (10, b"bb", b"other", &[10]),
+                (10, b"cc", b"last!", &[10]),
+            ],
+        );
+        let bytes: Vec<_> = p.pieces(10, 5).map(|piece| piece.bytes).collect();
+        assert_eq!(bytes, [b"first" as &[u8], b"other", b"last!"]);
+        assert_eq!(given(&p, 10, 5), b"last!");
+    }
+
+    #[test]
+    fn replacement_start_membership_uses_binary_search() {
+        let starts: Vec<u64> = (0..2048).flat_map(|start| [start, start]).collect();
+        let p = patch(0, 20_000, &[(10_000, b"1234567890123456", b"ABCDEFGHIJKLMNOP", &starts)]);
+        assert_eq!(p.parts[0].starts.len(), 4096, "duplicate starts remain stored");
+
+        assert!(p.parts[0].answers(2047));
+        assert!(p.parts[0].start_checks.load(Relaxed) <= 12, "membership must not be linear");
+        assert!(!p.parts[0].answers(4096));
+        assert!(p.parts[0].start_checks.load(Relaxed) <= 12, "a miss must not scan every start");
     }
 
     #[test]

@@ -215,7 +215,7 @@ unsafe extern "C" fn after_read(
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::carpatch::tests::{patch, Raw};
+    use crate::carpatch::tests::{patch, reference_pieces, Raw};
     use flate2::{write::ZlibEncoder, Compression};
     use pengvin_mod::events::{COMPRESSION_BCPACK, PATH_DSTORAGE, PLAN_AS_USUAL, PLAN_SKIP};
     use std::io::Write;
@@ -275,16 +275,21 @@ pub mod tests {
         z.finish().unwrap()
     }
 
-    /// An archive holding `bytes`, with one patch.
-    fn archive(name: &str, bytes: &[u8], parts: &[Raw]) -> (Reads, File) {
+    fn archive_with_patches(name: &str, bytes: &[u8], parts: &[&[Raw]]) -> (Reads, File) {
         let path = std::env::temp_dir().join(format!("real-car-logos-{}-{name}", std::process::id()));
         std::fs::write(&path, bytes).unwrap();
         let open = || File::open(&path).unwrap();
         let size = bytes.len() as u64;
-        let a = Archive { size, file: open(), patches: vec![patch(0, size, parts)] };
+        let patches = parts.iter().map(|parts| patch(0, size, parts)).collect();
+        let a = Archive { size, file: open(), patches };
         let found = (Reads::new(vec![a], Box::new(|_, _| ()), Box::new(|_| None)), open());
         std::fs::remove_file(&path).unwrap();
         found
+    }
+
+    /// An archive holding `bytes`, with one patch.
+    fn archive(name: &str, bytes: &[u8], parts: &[Raw]) -> (Reads, File) {
+        archive_with_patches(name, bytes, &[parts])
     }
 
     #[test]
@@ -348,6 +353,52 @@ pub mod tests {
         assert!(read(&r, &file, true, 0, z.len(), 100).is_some());
         assert!(read(&r, &file, true, 0, z.len(), 101).is_none());
         assert!(read(&r, &file, true, 1, z.len() - 1, 100).is_none(), "not a stream");
+    }
+
+    #[test]
+    fn indexed_reads_match_multi_patch_overlay_order_exhaustively() {
+        let first: Vec<Raw> = vec![
+            (2, b"....", b"AAAA", &[]),
+            (8, b"....", b"bbbb", &[]),
+            (8, b"....", b"CCCC", &[]),
+            (
+                16,
+                b"12345678901234567890",
+                b"abcdefghijklmnopqrstuvwxyz",
+                &[14, 16, 20, 20, 40],
+            ),
+        ];
+        let second: Vec<Raw> = vec![
+            (4, b"......", b"BBBBBB", &[]),
+            (10, b"....", b"ZZZZ", &[]),
+            (16, b"......", b"second", &[]),
+        ];
+        let bytes = [b'.'; 64];
+        let (r, file) = archive_with_patches("multi-indexed", &bytes, &[&first, &second]);
+        for at in 0..=48usize {
+            for len in 0..=20usize.min(64 - at) {
+                let mut expected = bytes[at..at + len].to_vec();
+                for parts in [&first, &second] {
+                    for (place, new) in reference_pieces(parts, at as u64, len) {
+                        expected[place].copy_from_slice(&new);
+                    }
+                }
+                assert_eq!(
+                    read(&r, &file, false, at as u64, len, len).unwrap(),
+                    expected,
+                    "read at {at} of {len} bytes",
+                );
+            }
+        }
+
+        let (r, _file) = archive_with_patches(
+            "last-piece",
+            b"........",
+            &[&[(0, b"........", b"12345678", &[])], &[(0, b"--------", b"ABCDEFGH", &[])]],
+        );
+        let stored = r.archive(1).unwrap().stored(0, 8).unwrap();
+        assert!(matches!(stored, Cow::Borrowed(_)), "a final whole piece stays zero-copy");
+        assert_eq!(stored.as_ref(), b"ABCDEFGH");
     }
 
     #[test]
