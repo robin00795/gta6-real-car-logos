@@ -4,6 +4,8 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+#[cfg(test)]
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct CacheKey {
@@ -15,6 +17,9 @@ pub struct CacheKey {
 
 pub struct DecodeCache {
     shards: Box<[Shard]>,
+    enabled: bool,
+    #[cfg(test)]
+    lookups: AtomicUsize,
 }
 
 struct Shard {
@@ -45,7 +50,16 @@ impl DecodeCache {
                 Shard { state: Mutex::new(ShardState::default()), wake: Condvar::new(), payload_budget }
             })
             .collect();
-        Self { shards }
+        Self {
+            shards,
+            enabled: total_payload_bytes != 0,
+            #[cfg(test)]
+            lookups: AtomicUsize::new(0),
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        self.enabled
     }
 
     pub fn get_or_decode(
@@ -53,6 +67,8 @@ impl DecodeCache {
         key: CacheKey,
         decode: impl FnOnce() -> Result<Vec<u8>, String>,
     ) -> Result<Arc<Vec<u8>>, String> {
+        #[cfg(test)]
+        self.lookups.fetch_add(1, Relaxed);
         let shard = self.shard(key);
         let mut state = lock(&shard.state);
         loop {
@@ -102,6 +118,11 @@ impl DecodeCache {
     #[cfg(test)]
     pub fn payload_bytes(&self) -> usize {
         self.shards.iter().map(|shard| lock(&shard.state).payload_bytes).sum()
+    }
+
+    #[cfg(test)]
+    pub fn lookup_count(&self) -> usize {
+        self.lookups.load(Relaxed)
     }
 
     fn shard(&self, key: CacheKey) -> &Shard {

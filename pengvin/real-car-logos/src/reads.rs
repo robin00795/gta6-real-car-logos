@@ -157,24 +157,27 @@ impl Reads {
         let Some(archive) = self.archive(token) else { return Some(filled) };
         let (at, len) = (read.offset, read.source_size as usize);
         if cookie == TAKEN {
-            let key = CacheKey {
-                archive_id: archive.archive_id,
-                offset: at,
-                source_len: read.source_size,
-                destination_len: read.destination_size,
+            let done = if self.cache.is_enabled() {
+                let key = CacheKey {
+                    archive_id: archive.archive_id,
+                    offset: at,
+                    source_len: read.source_size,
+                    destination_len: read.destination_size,
+                };
+                self.cache
+                    .get_or_decode(key, || {
+                        let stored = archive.stored(at, len).map_err(|e| e.to_string())?;
+                        let mut decoded = vec![0; out.len()];
+                        inflate(&stored, &mut decoded)?;
+                        Ok(decoded)
+                    })
+                    .map(|decoded| out.copy_from_slice(&decoded))
+            } else {
+                archive.stored(at, len).map_err(|e| e.to_string()).and_then(|s| inflate(&s, out))
             };
-            let decoded = self.cache.get_or_decode(key, || {
-                let stored = archive.stored(at, len).map_err(|e| e.to_string())?;
-                let mut decoded = vec![0; out.len()];
-                inflate(&stored, &mut decoded)?;
-                Ok(decoded)
-            });
-            match decoded {
-                Ok(decoded) => out.copy_from_slice(&decoded),
-                Err(why) => {
-                    (self.log)(LogLevel::Error, &format!("the read of {len} bytes at {at} failed: {why}"));
-                    return None;
-                }
+            if let Err(why) = done {
+                (self.log)(LogLevel::Error, &format!("the read of {len} bytes at {at} failed: {why}"));
+                return None;
             }
             self.note_use(archive, at, len);
             return Some(out.len());
@@ -621,6 +624,7 @@ pub mod tests {
         for _ in 0..2 {
             assert_eq!(read(&r, &file, true, 0, stored.len(), decoded.len()).unwrap(), decoded);
             assert_eq!(r.cache.payload_bytes(), 0);
+            assert_eq!(r.cache.lookup_count(), 0, "a disabled cache must not run lookup machinery");
         }
     }
 
@@ -661,5 +665,11 @@ pub mod tests {
             );
             assert_eq!(warnings, 1);
         }
+
+        use std::os::unix::ffi::OsStringExt;
+        let non_unicode = std::ffi::OsString::from_vec(vec![b'1', 0xff]);
+        let mut warnings = 0;
+        assert_eq!(cache_environment_budget(Some(&non_unicode), || warnings += 1), 128 * MIB);
+        assert_eq!(warnings, 1, "non-Unicode input must warn once");
     }
 }
