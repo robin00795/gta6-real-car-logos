@@ -1,6 +1,6 @@
 # User-run real-data and performance validation
 
-These are instructions for the **user to run**. Implementation-side checks use only synthetic fixtures. No result is included here: no FPS, cache benefit or size reduction is known until real artifacts are compared.
+These are instructions for the **user to run**. Implementation-side checks use only synthetic fixtures. Final performance is **UNMEASURED**: no FPS, cache benefit or size reduction is known until real artifacts are compared.
 
 The normal production mod needs an unmodified PengVIn host. The host patch in this kit is solely for laboratory benchmarking. Every result produced with it is `diagnostic: true` and **non-shareable**, even when PengVIn calls its own raw JSON export “shareable”.
 
@@ -52,6 +52,21 @@ export CARGO_TARGET_DIR="$ARTIFACTS/pr19-target"
 ```
 
 Require the same totals and all 13 language patches there before doing performance work. Use separate data directories for V2 and V3. Exact `list.json` patch `bytes` summed over all 39 entries are the installation `patch_bytes`; do not substitute the design estimate.
+
+### Production release patch/library build (user only, not run during implementation)
+
+Extract the optimized and PR19 source archives into separate sibling directories; never unpack one over the other. Keep their build targets, patch data and mod directories separate and isolated from the active installation. With the V3 paths above still set, this user command builds both the optimized V3 patch data and the production library:
+
+```sh
+mkdir -p "$ARTIFACTS"
+cd "$KIT"
+CARGO_TARGET_DIR="$ARTIFACTS/optimized-release-target" \
+  /usr/bin/time -v -o "$ARTIFACTS/optimized-release-build.time.txt" \
+  cargo build --locked --release --lib \
+  >"$ARTIFACTS/optimized-release-build.stdout.txt" 2>&1
+```
+
+The user-built library is `$ARTIFACTS/optimized-release-target/release/libreal_car_logos.so`. Run the equivalent command in the PR19 checkout with its own `CARGO_TARGET_DIR` and V2 `REAL_CAR_LOGOS_DATA`. The release build script reads the selected game and writes patches only to that explicit isolated data directory. Implementation-side handoff includes at most a development `dev` library for inspection; it is not a deployed, release-optimized binary or a performance result.
 
 ## 3. Laboratory host (user applies, never the implementation)
 

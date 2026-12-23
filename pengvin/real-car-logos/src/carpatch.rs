@@ -302,8 +302,8 @@ fn parse(d: &[u8]) -> Option<(u64, u32, Vec<Part>)> {
             return None;
         }
         let mut owned_starts = Vec::with_capacity(starts as usize);
-        for s in d.get(at..payload)?.chunks_exact(8) {
-            owned_starts.push(u64::from_le_bytes(s.try_into().ok()?));
+        for s in d.get(at..payload)?.as_chunks::<8>().0 {
+            owned_starts.push(u64::from_le_bytes(*s));
         }
         owned_starts.sort_unstable();
         let original = if version == 2 {

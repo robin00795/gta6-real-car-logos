@@ -32,7 +32,12 @@ mod windows {
         }
 
         /// Checks the game's version, then writes every patch in the requested format into `to`.
-        pub fn build_with_format(&self, game: &Path, to: &Path, format: NativePatchFormat) -> Result<()> {
+        pub fn build_with_format(
+            &self,
+            game: &Path,
+            to: &Path,
+            format: NativePatchFormat,
+        ) -> Result<()> {
             check_game(game, &self.0)?;
             let format = match format {
                 NativePatchFormat::V2 => PatchFormat::V2,
@@ -70,7 +75,10 @@ mod windows {
         }
 
         fn raw_fixture(name: &str) -> (PathBuf, PathBuf) {
-            let dir = std::env::temp_dir().join(format!("real-car-logos-writer-{}-{name}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!(
+                "real-car-logos-writer-{}-{name}",
+                std::process::id()
+            ));
             fs::create_dir_all(&dir).unwrap();
             let archive = dir.join("pictures.rpf");
             fs::write(&archive, b"0123456789abcdef").unwrap();
@@ -79,7 +87,14 @@ mod windows {
 
         fn ordinary_patch(format: PatchFormat) -> Vec<u8> {
             let mut patch = carpatch_header(4096, 1, 1, format);
-            append_carpatch_part(&mut patch, 1024, b"original", b"replacement", &[1024, 2048], format);
+            append_carpatch_part(
+                &mut patch,
+                1024,
+                b"original",
+                b"replacement",
+                &[1024, 2048],
+                format,
+            );
             patch
         }
 
@@ -88,7 +103,8 @@ mod windows {
             let (dir, archive) = raw_fixture("raw-v3");
             let places = [(2, 3), (9, 2)];
             let mixed = [1, 1, 1, 2, 2];
-            let patch = raw_carpatch_with_format(&archive, &places, &mixed, PatchFormat::V3).unwrap();
+            let patch =
+                raw_carpatch_with_format(&archive, &places, &mixed, PatchFormat::V3).unwrap();
 
             assert_eq!(&patch[..8], b"CARPATCH");
             assert_eq!(u32_at(&patch, 8), 3);
@@ -110,7 +126,11 @@ mod windows {
                 assert_ne!(&patch[at..at + new.len()], old);
                 at += new.len();
             }
-            assert_eq!(at, patch.len(), "no original payloads or trailing bytes follow the replacements");
+            assert_eq!(
+                at,
+                patch.len(),
+                "no original payloads or trailing bytes follow the replacements"
+            );
             fs::remove_dir_all(dir).unwrap();
         }
 
@@ -133,7 +153,11 @@ mod windows {
             assert_eq!(u64_at(&patch, 72), 2048);
             assert_eq!(&patch[80..112], Sha256::digest(old).as_slice());
             assert_eq!(&patch[112..], new);
-            assert_eq!(patch.len(), 112 + new.len(), "the original payload is absent");
+            assert_eq!(
+                patch.len(),
+                112 + new.len(),
+                "the original payload is absent"
+            );
         }
 
         #[test]

@@ -487,7 +487,9 @@ fn cache_environment_budget(value: Option<&OsStr>, warn: impl FnOnce()) -> usize
 #[cfg(feature = "profile")]
 fn replay_buffer(len: usize, name: &str) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
-    bytes.try_reserve_exact(len).map_err(|e| format!("trace {name} allocation failed: {e}"))?;
+    bytes
+        .try_reserve_exact(len)
+        .map_err(|e| format!("trace {name} allocation failed: {e}"))?;
     bytes.resize(len, 0);
     Ok(bytes)
 }

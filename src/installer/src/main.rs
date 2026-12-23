@@ -249,7 +249,14 @@ fn carpatch_header(size: u64, flags: u32, parts: u32, format: PatchFormat) -> Ve
     f
 }
 
-fn append_carpatch_part(f: &mut Vec<u8>, at: u64, old: &[u8], new: &[u8], starts: &[u64], format: PatchFormat) {
+fn append_carpatch_part(
+    f: &mut Vec<u8>,
+    at: u64,
+    old: &[u8],
+    new: &[u8],
+    starts: &[u64],
+    format: PatchFormat,
+) {
     for v in [at, old.len() as u64, new.len() as u64] {
         f.extend_from_slice(&v.to_le_bytes());
     }
@@ -269,7 +276,14 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool
     carpatch_with_format(exe, archive, a, items, join, PatchFormat::V2)
 }
 
-fn carpatch_with_format(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool, format: PatchFormat) -> Result<Vec<u8>> {
+fn carpatch_with_format(
+    exe: &Exe,
+    archive: &Path,
+    a: &Archive,
+    items: Vec<Item>,
+    join: bool,
+    format: PatchFormat,
+) -> Result<Vec<u8>> {
     let size = std::fs::metadata(archive)?.len();
     let changes = items
         .into_iter()
@@ -319,7 +333,12 @@ fn raw_carpatch(archive: &Path, places: &[(u64, usize)], mixed: &[u8]) -> Result
     raw_carpatch_with_format(archive, places, mixed, PatchFormat::V2)
 }
 
-fn raw_carpatch_with_format(archive: &Path, places: &[(u64, usize)], mixed: &[u8], format: PatchFormat) -> Result<Vec<u8>> {
+fn raw_carpatch_with_format(
+    archive: &Path,
+    places: &[(u64, usize)],
+    mixed: &[u8],
+    format: PatchFormat,
+) -> Result<Vec<u8>> {
     let size = std::fs::metadata(archive)?.len();
     let file = FileSource(archive.to_path_buf());
     let mut f = carpatch_header(size, 0, places.len() as u32, format);
@@ -484,7 +503,10 @@ fn build_all_with_format(game: &Path, pack: &Pack, to: &Path, format: PatchForma
         }
         let c = carpatch_with_format(&exe, &archive, &a, items, p["join"] == true, format)?;
         if format == PatchFormat::V2 {
-            ensure!(sha(&c) == text(p, "sha")?, "{out} : resultat inattendu / unexpected result");
+            ensure!(
+                sha(&c) == text(p, "sha")?,
+                "{out} : resultat inattendu / unexpected result"
+            );
         }
         std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
     }

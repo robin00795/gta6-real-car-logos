@@ -32,7 +32,9 @@ impl Builder {
     pub fn up_to_date(&self, pack_sha: &str) -> bool {
         let sound = |p: &Value| {
             let file = self.data.join(READY).join(text(p, "out")?);
-            Ok::<_, anyhow::Error>(p["format"] == NATIVE_FORMAT && sha256_file(&file)? == text(p, "sha")?)
+            Ok::<_, anyhow::Error>(
+                p["format"] == NATIVE_FORMAT && sha256_file(&file)? == text(p, "sha")?,
+            )
         };
         list::read(&self.data).is_some_and(|list| {
             list["pack"] == pack_sha
@@ -57,22 +59,37 @@ impl Builder {
 
         let temp = self.data.join(TEMP);
         fs::create_dir_all(&temp).with_context(|| temp.display().to_string())?;
-        let built = pack.build_with_format(&self.game, &temp, NativePatchFormat::V3).and_then(|()| {
-            let (mut patches, mut bytes) = (Vec::new(), 0u64);
-            for p in pack.patches()? {
-                let file = temp.join(text(p, "out")?);
-                let size = fs::metadata(&file).with_context(|| file.display().to_string())?.len();
-                bytes = bytes.checked_add(size).context("patches are too large")?;
-                patches.push(json!({"out": p["out"], "archive": p["archive"], "sha": sha256_file(&file)?,
-                    "bytes": size, "format": NATIVE_FORMAT}));
-            }
-            let needed = bytes.checked_add(SPARE).context("patches are too large")?;
-            ensure!(free >= needed, "{} MB free in {}, {} MB needed", free >> 20, self.data.display(), needed >> 20);
-            let list = json!({"pack": built_from, "archives": archives, "patches": patches});
-            ensure!(list::fits_game(&list, &self.game), "the game's files changed meanwhile");
-            fs::write(temp.join(LIST), serde_json::to_vec_pretty(&list)?)?;
-            self.replace()
-        });
+        let built = pack
+            .build_with_format(&self.game, &temp, NativePatchFormat::V3)
+            .and_then(|()| {
+                let (mut patches, mut bytes) = (Vec::new(), 0u64);
+                for p in pack.patches()? {
+                    let file = temp.join(text(p, "out")?);
+                    let size = fs::metadata(&file)
+                        .with_context(|| file.display().to_string())?
+                        .len();
+                    bytes = bytes.checked_add(size).context("patches are too large")?;
+                    patches.push(
+                        json!({"out": p["out"], "archive": p["archive"], "sha": sha256_file(&file)?,
+                    "bytes": size, "format": NATIVE_FORMAT}),
+                    );
+                }
+                let needed = bytes.checked_add(SPARE).context("patches are too large")?;
+                ensure!(
+                    free >= needed,
+                    "{} MB free in {}, {} MB needed",
+                    free >> 20,
+                    self.data.display(),
+                    needed >> 20
+                );
+                let list = json!({"pack": built_from, "archives": archives, "patches": patches});
+                ensure!(
+                    list::fits_game(&list, &self.game),
+                    "the game's files changed meanwhile"
+                );
+                fs::write(temp.join(LIST), serde_json::to_vec_pretty(&list)?)?;
+                self.replace()
+            });
         self.clean();
         built
     }
@@ -146,7 +163,11 @@ mod tests {
         put_u64(rdata, 16, 4340);
         put_u32(rdata, 0x100, 0x4e3b_9b8e);
         for i in 0..19 {
-            let text = if i == 0 { "rpf".to_string() } else { format!("t{i}") };
+            let text = if i == 0 {
+                "rpf".to_string()
+            } else {
+                format!("t{i}")
+            };
             let at = 0x1300 + i * 8;
             put_u64(rdata, 0x1200 + i * 8, BASE + 0x1000 + at as u64);
             rdata[at..at + text.len()].copy_from_slice(text.as_bytes());
@@ -193,7 +214,17 @@ mod tests {
         });
         let head = serde_json::to_vec(&json!({"patches": [plan]})).unwrap();
         let pack = b.data.join("logos.pak");
-        fs::write(&pack, [b"LOGOPAK1".as_slice(), &(head.len() as u64).to_le_bytes(), &head, &compressed].concat()).unwrap();
+        fs::write(
+            &pack,
+            [
+                b"LOGOPAK1".as_slice(),
+                &(head.len() as u64).to_le_bytes(),
+                &head,
+                &compressed,
+            ]
+            .concat(),
+        )
+        .unwrap();
         pack
     }
 
@@ -236,7 +267,10 @@ mod tests {
         fs::write(&archive, "changed").unwrap();
         assert!(b.build(&pack).is_err());
         assert!(b.data.join(READY).join("former").exists());
-        assert_eq!(fs::read_to_string(b.data.join(READY).join(LIST)).unwrap(), list.to_string());
+        assert_eq!(
+            fs::read_to_string(b.data.join(READY).join(LIST)).unwrap(),
+            list.to_string()
+        );
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 
@@ -269,7 +303,11 @@ mod tests {
         let output = fs::read(b.data.join(READY).join("pictures.carpatch")).unwrap();
         assert_eq!(&output[..8], b"CARPATCH");
         assert_eq!(u32::from_le_bytes(output[8..12].try_into().unwrap()), 3);
-        assert_eq!(output.len(), 165, "two headers, two digests and only the five replacement bytes");
+        assert_eq!(
+            output.len(),
+            165,
+            "two headers, two digests and only the five replacement bytes"
+        );
         let list = list::read(&b.data).unwrap();
         let entry = &list["patches"][0];
         assert_eq!(entry["format"], 3);
@@ -306,21 +344,31 @@ mod tests {
         }
         let list = json!({"pack": "same", "archives": {"pictures.rpf": stamp(&archive).unwrap()},
             "patches": [patch]});
-        fs::write(b.data.join(READY).join(LIST), serde_json::to_vec(&list).unwrap()).unwrap();
+        fs::write(
+            b.data.join(READY).join(LIST),
+            serde_json::to_vec(&list).unwrap(),
+        )
+        .unwrap();
         b
     }
 
     #[test]
     fn complete_v2_trees_are_stale_even_when_their_sha_and_game_still_match() {
         let b = stale_patch_tree("v2-stale", Some(2));
-        assert!(!b.up_to_date("same"), "v2 must be rebuilt even though its files are intact");
+        assert!(
+            !b.up_to_date("same"),
+            "v2 must be rebuilt even though its files are intact"
+        );
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 
     #[test]
     fn complete_format_less_trees_are_stale_even_when_their_sha_and_game_still_match() {
         let b = stale_patch_tree("format-less-stale", None);
-        assert!(!b.up_to_date("same"), "legacy v2 must be rebuilt even though its files are intact");
+        assert!(
+            !b.up_to_date("same"),
+            "legacy v2 must be rebuilt even though its files are intact"
+        );
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();
     }
 
@@ -336,7 +384,11 @@ mod tests {
             let archive = b.game.join("pictures.rpf");
             let before = stamp(&archive).unwrap();
             fs::write(&archive, b"fedcba9876543210").unwrap();
-            assert_ne!(stamp(&archive).unwrap(), before, "the former tree must not fit the changed game");
+            assert_ne!(
+                stamp(&archive).unwrap(),
+                before,
+                "the former tree must not fit the changed game"
+            );
         }
         // Damage only packed payload; rebuilding must fail after any stale-game handling.
         let mut damaged = fs::read(&pack).unwrap();
@@ -346,7 +398,10 @@ mod tests {
         assert!(b.build(&pack).is_err());
 
         assert_eq!(fs::read(&patch).unwrap(), before_patch);
-        assert_eq!(fs::read(b.data.join(READY).join(LIST)).unwrap(), before_list);
+        assert_eq!(
+            fs::read(b.data.join(READY).join(LIST)).unwrap(),
+            before_list
+        );
         assert!(!b.data.join(TEMP).exists());
         assert!(!b.data.join(OLD).exists());
         fs::remove_dir_all(b.data.parent().unwrap()).unwrap();

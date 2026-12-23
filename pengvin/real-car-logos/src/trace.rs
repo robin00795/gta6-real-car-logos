@@ -211,7 +211,10 @@ fn replay_trace_inner(
             .checked_add(record.source_len)
             .is_none_or(|end| end > archive.size)
         {
-            return Err(format!("trace read range exceeds archive ID {}", record.archive_id));
+            return Err(format!(
+                "trace read range exceeds archive ID {}",
+                record.archive_id
+            ));
         }
         usize::try_from(record.source_len)
             .map_err(|_| "trace source length does not fit this host")?;
@@ -552,7 +555,10 @@ mod tests {
         .unwrap();
         assert_eq!(uncached_outputs, baseline_outputs);
         assert_eq!((uncached.cache_hits, uncached.cache_misses), (0, 0));
-        assert!(uncached.candidates < baseline.candidates, "cache state must not be the lookup comparison");
+        assert!(
+            uncached.candidates < baseline.candidates,
+            "cache state must not be the lookup comparison"
+        );
 
         let encoded = serde_json::to_string(&indexed.to_json()).unwrap();
         let decoded: serde_json::Value = serde_json::from_str(&encoded).unwrap();
@@ -609,7 +615,10 @@ mod tests {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 replay_trace(&path, &fixture.game, &fixture.v3, ReplayOptions::default())
             }));
-            assert!(matches!(result, Ok(Err(_))), "{field} length did not fail cleanly: {result:?}");
+            assert!(
+                matches!(result, Ok(Err(_))),
+                "{field} length did not fail cleanly: {result:?}"
+            );
         }
     }
 
