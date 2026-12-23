@@ -19,7 +19,7 @@ Compare these candidates on the same game build, host binary, route, shader-cach
 | `optimized-v3-indexed-c64` | same optimized revision | V3, indexed | 64 |
 | `optimized-v3-indexed-c128` | same optimized revision | V3, indexed | 128 |
 
-The 32/64/128 MiB runs are separate choices, not one pooled result. Compare each with cache-off. Prefer a smaller cache, or cache-off, when its measured CPU/frame-pacing benefit does not justify its measured RAM cost.
+The 32/64/128 MiB runs are separate choices, not one pooled result. Compare each with cache-off. Every V3 variant in one comparator invocation must have the same `mod_revision`; put a different optimized build in a separate series. Prefer a smaller cache, or cache-off, when its measured CPU/frame-pacing benefit does not justify its measured RAM cost.
 
 ## 2. Real-data correctness (user only)
 
@@ -76,7 +76,7 @@ Record the host revision and patch digest from these commands. Use separate copi
 
 ## 4. Warmup and alternating in-game repetitions
 
-Build/prepare shaders before final candidates. Do one uncounted warmup per candidate and retain its raw JSON as `warmup_raw_json`. Then do at least three measured runs per candidate, interleaved rather than three consecutive runs of one variant. For four candidates (`C`=clean, `B`=PR19, `O0`=V3 cache-off, `O128`=V3 with 128 MiB), this gives exactly three each:
+Build/prepare shaders before final candidates. Do one uncounted warmup per candidate and retain its raw JSON as `warmup_raw_json`. Then do at least three measured runs per candidate, interleaved rather than three consecutive runs of one variant. Warmup and every measurement must be separate benchmark processes with distinct canonical JSON files and distinct 32-digit `evidence.run_id` values across the whole compared series; copying or re-listing a run is not a repetition. For four candidates (`C`=clean, `B`=PR19, `O0`=V3 cache-off, `O128`=V3 with 128 MiB), this gives exactly three each:
 
 ```text
 warmups: C B O0 O128
@@ -138,10 +138,12 @@ Top-level fields:
 - `diagnostic: true`, `shareable: false`, and `cache_state: "warm"` or `"cold"`.
 - `hardware`: non-empty `cpu`, `gpu`, `driver`, `kernel_release`, and numeric `ram_bytes`. CPU/GPU/driver/kernel and display fields must exactly match each raw export's `evidence.provenance`.
 - `settings`: `render_extent_px`, `output_extent_px`, `upscaler`, `frame_generation`, exactly matching raw provenance.
-- `warmup_raw_json`: path to one uncounted warmup export; `raw_reports`: at least three objects `{"path":"run-N.json","cache_state":"warm"}` (or all `cold`).
-- `installation_runs`: for modded candidates, one or more objects with `raw_time`, `raw_io_json`, `wall_seconds`, `cpu_seconds`, `peak_rss_bytes`, `read_bytes`, `write_bytes`, `patch_bytes`, and `filesystem_free_bytes_after`. `raw_time` points to `/usr/bin/time -v` text. `raw_io_json` is retained actual `/proc` evidence or an explicit `{"available":false,"reason":"..."}` artifact when inaccessible. Values in the sidecar are measured from those raw artifacts.
+- `warmup_raw_json`: path to one uncounted warmup export; `raw_reports`: at least three objects `{"path":"run-N.json","cache_state":"warm"}` (or all `cold`). Warmup and all measurements across every compared candidate require unique canonical artifacts and unique 32-digit lowercase hexadecimal `evidence.run_id` values.
+- `installation_runs`: for modded candidates, one or more objects with `raw_time`, `raw_io_json`, `wall_seconds`, `cpu_seconds`, `peak_rss_bytes`, `read_bytes`, `write_bytes`, `patch_bytes`, and `filesystem_free_bytes_after`. Every sidecar number present must exactly match the value derived from its raw artifact (decimal timing values allow only floating-point parsing tolerance).
+  - Available `raw_time` is original `/usr/bin/time -v` text containing exactly one `User time (seconds)`, `System time (seconds)`, `Elapsed (wall clock) time`, and `Maximum resident set size (kbytes)` value. CPU is user + system seconds and peak RSS is KiB × 1024. If unavailable, this file is instead `{"schema_version":1,"available":false,"reason":"specific reason"}` and `wall_seconds`, `cpu_seconds`, and `peak_rss_bytes` must be omitted from that installation sidecar.
+  - Available `raw_io_json` has `schema_version: 1`, `available: true`, `before` and `after` objects containing nonnegative `read_bytes`/`write_bytes` from `/proc/PID/io`, plus nonnegative `patch_bytes` and `filesystem_free_bytes_after`. Sidecar I/O values are after − before (negative deltas are rejected); patch/free-disk values come directly from this JSON. If unavailable, use `{"schema_version":1,"available":false,"reason":"specific reason"}` and omit `read_bytes`, `write_bytes`, `patch_bytes`, and `filesystem_free_bytes_after`. Unavailable measurements never use zero or `null` in the sidecar; their aggregate fields are `null` and excluded from deltas.
 
-The raw export must include `statistics` and one `diagnosis.segments` entry whose `segment` is `measured`. Host revision, game build, route, hardware, cache state and settings are cross-checked against every raw export. Missing metadata, contradictory mod identity for one label, comparability mismatches, non-diagnostic/shareable results, warm/cold mixing, fewer than three repetitions, invalid cache controls and missing raw files are rejected.
+The raw export must include `statistics` and one `diagnosis.segments` entry whose `segment` is `measured`. Host revision, game build, route, hardware, cache state and settings are cross-checked against every raw export. Missing metadata, duplicate run IDs/artifacts, contradictory mod identity for one label, different V3 revisions in a tuning series, comparability mismatches, installation evidence mismatches, non-diagnostic/shareable results, warm/cold mixing, fewer than three repetitions, invalid cache controls and missing raw files are rejected.
 
 ## 7. Compare and interpret
 

@@ -71,6 +71,9 @@ reject_active "$output" "--output"
 case "$data/" in
     "$game/"*) fail "REAL_CAR_LOGOS_DATA cannot be inside the read-only game folder" ;;
 esac
+case "$game/" in
+    "$data/"*) fail "REAL_CAR_LOGOS_DATA cannot contain the read-only game folder" ;;
+esac
 case "$output/" in
     "$game/"*) fail "--output cannot be inside the read-only game folder" ;;
 esac
@@ -98,12 +101,19 @@ import struct
 import sys
 
 path = Path(sys.argv[1])
-data = path.read_bytes()
-if len(data) < 16 or data[:8] != b"LOGOPAK1":
-    raise SystemExit("run_real_validation: logos.pak header is damaged")
-length = struct.unpack_from("<Q", data, 8)[0]
+size = path.stat().st_size
+with path.open("rb") as source:
+    prefix = source.read(16)
+    if len(prefix) != 16 or prefix[:8] != b"LOGOPAK1":
+        raise SystemExit("run_real_validation: logos.pak header is damaged")
+    length = struct.unpack_from("<Q", prefix, 8)[0]
+    if length > size - 16:
+        raise SystemExit("run_real_validation: declared pack header length exceeds the actual file size (truncated header)")
+    encoded_head = source.read(length)
+    if len(encoded_head) != length:
+        raise SystemExit("run_real_validation: truncated pack JSON header")
 try:
-    head = json.loads(data[16:16 + length])
+    head = json.loads(encoded_head)
     plans = head["patches"]
     assert isinstance(plans, list)
 except (ValueError, KeyError, AssertionError) as error:

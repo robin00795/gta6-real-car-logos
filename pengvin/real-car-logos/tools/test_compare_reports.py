@@ -2,6 +2,7 @@
 """Synthetic-only tests for the user-run benchmark report comparator."""
 
 import copy
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -41,6 +42,7 @@ class ComparatorTests(unittest.TestCase):
         value = {
             "schema_version": 5,
             "evidence": {
+                "run_id": hashlib.sha256(str(path).encode("utf-8")).hexdigest()[:32],
                 "route_hash": ROUTE,
                 "provenance": {
                     "pengvin_revision": HOST,
@@ -110,16 +112,32 @@ class ComparatorTests(unittest.TestCase):
         for index, (wall, cpu) in enumerate([(10, 8), (12, 10), (14, 12)]):
             time_path = folder / f"time-{index}.txt"
             time_path.parent.mkdir(parents=True, exist_ok=True)
-            time_path.write_text("synthetic /usr/bin/time output\n", encoding="utf-8")
+            time_path.write_text(
+                "  User time (seconds): 0.00\n"
+                f"  System time (seconds): {cpu * scale:.6f}\n"
+                f"  Elapsed (wall clock) time (h:mm:ss or m:ss): 0:{wall * scale:06.3f}\n"
+                f"  Maximum resident set size (kbytes): {index + 1}\n",
+                encoding="utf-8",
+            )
             io_path = folder / f"io-{index}.json"
-            self.write_json(io_path, {"read_bytes": 100 * (index + 1)})
+            self.write_json(
+                io_path,
+                {
+                    "schema_version": 1,
+                    "available": True,
+                    "before": {"read_bytes": 0, "write_bytes": 0},
+                    "after": {"read_bytes": 100 * (index + 1), "write_bytes": 100 * (index + 4)},
+                    "patch_bytes": 900,
+                    "filesystem_free_bytes_after": 5000 - 1000 * index,
+                },
+            )
             installations.append(
                 {
                     "raw_time": f"time-{index}.txt",
                     "raw_io_json": f"io-{index}.json",
                     "wall_seconds": wall * scale,
                     "cpu_seconds": cpu * scale,
-                    "peak_rss_bytes": 1000 * (index + 1),
+                    "peak_rss_bytes": 1024 * (index + 1),
                     "read_bytes": 100 * (index + 1),
                     "write_bytes": 100 * (index + 4),
                     "patch_bytes": 900,
@@ -351,6 +369,92 @@ class ComparatorTests(unittest.TestCase):
         data["installation_runs"] = []
         self.write_json(left, data)
         self.assert_rejected(left, self.report("install"), "installation_runs")
+
+    def test_the_same_canonical_run_artifact_cannot_count_as_three_repetitions(self):
+        left = self.report("same-artifact", "pr19", "v2", 0)
+        data = json.loads(left.read_text(encoding="utf-8"))
+        data["raw_reports"] = [data["raw_reports"][0]] * 3
+        self.write_json(left, data)
+        self.assert_rejected(left, self.report("artifact-other"), "canonical|artifact")
+
+    def test_copied_run_id_is_rejected_even_when_the_path_is_different(self):
+        left = self.report("copied-run-id", "pr19", "v2", 0)
+        source = left.parent / "run-0.json"
+        copied = json.loads(source.read_text(encoding="utf-8"))
+        self.write_json(left.parent / "run-1.json", copied)
+        self.assert_rejected(left, self.report("run-id-other"), "run_id")
+
+    def test_warmup_cannot_also_be_a_measured_repetition(self):
+        left = self.report("warmup-measured", "pr19", "v2", 0)
+        data = json.loads(left.read_text(encoding="utf-8"))
+        data["raw_reports"][0]["path"] = data["warmup_raw_json"]
+        self.write_json(left, data)
+        self.assert_rejected(left, self.report("warmup-other"), "warmup|canonical|artifact")
+
+    def test_v3_cache_tuning_requires_one_common_mod_revision(self):
+        baseline = self.report("series-baseline", "pr19", "v2", 0)
+        cache_off = self.report("series-c0", "optimized-a", "v3", 0)
+        cache_on = self.report("series-c128", "optimized-b", "v3", 128)
+        with self.assertRaisesRegex(ReportError, "mod_revision.*V3|V3.*mod_revision"):
+            compare_reports([baseline, cache_off, cache_on])
+
+    def test_installation_sidecar_values_must_match_derived_raw_evidence(self):
+        for field in [
+            "wall_seconds",
+            "cpu_seconds",
+            "peak_rss_bytes",
+            "read_bytes",
+            "write_bytes",
+            "patch_bytes",
+            "filesystem_free_bytes_after",
+        ]:
+            with self.subTest(field=field):
+                left = self.report(f"install-mismatch-{field}", "pr19", "v2", 0)
+                data = json.loads(left.read_text(encoding="utf-8"))
+                data["installation_runs"][0][field] += 1
+                self.write_json(left, data)
+                self.assert_rejected(left, self.report(f"install-match-{field}"), f"{field}.*mismatch|mismatch.*{field}")
+        left = self.report("empty-time", "pr19", "v2", 0)
+        (left.parent / "time-0.txt").write_text("", encoding="utf-8")
+        self.assert_rejected(left, self.report("valid-time"), "Elapsed|wall")
+
+    def test_unavailable_installation_metrics_are_omitted_and_require_a_reason(self):
+        left = self.report("unavailable", "pr19", "v2", 0)
+        data = json.loads(left.read_text(encoding="utf-8"))
+        fields = [
+            "wall_seconds",
+            "cpu_seconds",
+            "peak_rss_bytes",
+            "read_bytes",
+            "write_bytes",
+            "patch_bytes",
+            "filesystem_free_bytes_after",
+        ]
+        for index, installation in enumerate(data["installation_runs"]):
+            (left.parent / installation["raw_time"]).write_text(
+                json.dumps({"schema_version": 1, "available": False, "reason": "synthetic time permission denied"}),
+                encoding="utf-8",
+            )
+            self.write_json(
+                left.parent / installation["raw_io_json"],
+                {"schema_version": 1, "available": False, "reason": "synthetic proc permission denied"},
+            )
+            for field in fields:
+                del installation[field]
+        self.write_json(left, data)
+        right = self.report("unavailable-other")
+        result = self.compare(left, right)
+        for field in fields:
+            self.assertIsNone(result["reports"][0]["installation"][field])
+
+        data["installation_runs"][0]["read_bytes"] = 0
+        self.write_json(left, data)
+        self.assert_rejected(left, self.report("unavailable-zero-other"), "read_bytes.*omit|read_bytes.*unavailable")
+        del data["installation_runs"][0]["read_bytes"]
+        io_path = left.parent / data["installation_runs"][0]["raw_io_json"]
+        self.write_json(io_path, {"schema_version": 1, "available": False})
+        self.write_json(left, data)
+        self.assert_rejected(left, self.report("unavailable-reason-other"), "reason")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ import argparse
 import json
 import math
 from pathlib import Path, PurePath
+import re
 import statistics
 import sys
 
@@ -141,6 +142,20 @@ def summarize(values):
     }
 
 
+def register_benchmark_run(raw, path, context, seen):
+    evidence = mapping(raw.get("evidence"), f"{context}.evidence")
+    run_id = text(evidence.get("run_id"), f"{context}.evidence.run_id")
+    if len(run_id) != 32 or any(character not in "0123456789abcdef" for character in run_id):
+        fail(context, "evidence.run_id must be a 32-digit lowercase hexadecimal ID")
+    canonical = str(path.resolve(strict=True))
+    if canonical in seen["artifacts"]:
+        fail(context, f"duplicate canonical benchmark artifact; already used by {seen['artifacts'][canonical]}")
+    if run_id in seen["run_ids"]:
+        fail(context, f"duplicate evidence.run_id; already used by {seen['run_ids'][run_id]}")
+    seen["artifacts"][canonical] = context
+    seen["run_ids"][run_id] = context
+
+
 def raw_metrics(raw, wrapper, run_path):
     context = str(run_path)
     evidence = mapping(raw.get("evidence"), f"{context}.evidence")
@@ -198,7 +213,92 @@ def raw_metrics(raw, wrapper, run_path):
     return values
 
 
-def load_report(path):
+def artifact_availability(value, context):
+    if value.get("schema_version") != 1:
+        fail(context, "schema_version must be 1")
+    available = value.get("available")
+    if not isinstance(available, bool):
+        fail(context, "available must be a boolean")
+    if not available:
+        text(value.get("reason"), f"{context}.reason")
+    return available
+
+
+def wall_seconds(value, context):
+    try:
+        parts = [float(part) for part in value.replace(",", ".").split(":")]
+    except ValueError:
+        fail(context, "invalid Elapsed wall-clock value")
+    if len(parts) > 3 or any(not math.isfinite(part) or part < 0 for part in parts):
+        fail(context, "invalid Elapsed wall-clock value")
+    return sum(part * 60**index for index, part in enumerate(reversed(parts)))
+
+
+def time_evidence(path, context):
+    try:
+        contents = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        fail(context, f"cannot read time evidence: {error}")
+    if contents.lstrip().startswith("{"):
+        value = load_json(path, context)
+        if artifact_availability(value, context):
+            fail(context, "available time evidence must be original /usr/bin/time -v text")
+        return {}
+
+    def capture(label, expression):
+        found = re.findall(expression, contents, flags=re.MULTILINE)
+        if len(found) != 1:
+            fail(context, f"missing or ambiguous GNU time {label} evidence")
+        return found[0]
+
+    elapsed = capture(
+        "wall_seconds/Elapsed",
+        r"^[ \t]*Elapsed \(wall clock\) time \(h:mm:ss or m:ss\):[ \t]*([^\s]+)[ \t]*$",
+    )
+    user = capture("user CPU", r"^[ \t]*User time \(seconds\):[ \t]*([^\s]+)[ \t]*$")
+    system = capture("system CPU", r"^[ \t]*System time \(seconds\):[ \t]*([^\s]+)[ \t]*$")
+    peak_kib = capture("peak RSS", r"^[ \t]*Maximum resident set size \(kbytes\):[ \t]*([^\s]+)[ \t]*$")
+    try:
+        cpu = float(user) + float(system)
+        peak_bytes = int(peak_kib) * 1024
+    except ValueError:
+        fail(context, "invalid CPU or peak RSS number in GNU time evidence")
+    if not math.isfinite(cpu) or cpu < 0 or peak_bytes < 0:
+        fail(context, "invalid CPU or peak RSS number in GNU time evidence")
+    return {
+        "wall_seconds": wall_seconds(elapsed, context),
+        "cpu_seconds": cpu,
+        "peak_rss_bytes": peak_bytes,
+    }
+
+
+def io_evidence(path, context):
+    value = load_json(path, context)
+    if not artifact_availability(value, context):
+        return {}
+
+    def counter(container, field):
+        result = number(container.get(field), f"{context}.{field}")
+        if result < 0:
+            fail(context, f"{field} must be nonnegative")
+        return result
+
+    before = mapping(value.get("before"), f"{context}.before")
+    after = mapping(value.get("after"), f"{context}.after")
+    derived = {}
+    for field in ("read_bytes", "write_bytes"):
+        delta = counter(after, field) - counter(before, field)
+        if delta < 0:
+            fail(context, f"{field} decreases between before and after")
+        derived[field] = delta
+    for field in ("patch_bytes", "filesystem_free_bytes_after"):
+        derived[field] = counter(value, field)
+    return derived
+
+
+def load_report(path, seen=None):
+    if seen is None:
+        seen = {"run_ids": {}, "artifacts": {}}
     context = str(path)
     wrapper = load_json(path, context)
     for field in REQUIRED_IDENTITY:
@@ -248,7 +348,8 @@ def load_report(path):
             fail(context, f"missing settings.{field}")
 
     warmup_path = artifact_path(path, wrapper.get("warmup_raw_json"), f"{context}.warmup_raw_json")
-    load_json(warmup_path, f"{context}.warmup_raw_json")
+    warmup = load_json(warmup_path, f"{context}.warmup_raw_json")
+    register_benchmark_run(warmup, warmup_path, f"{context}.warmup_raw_json", seen)
     raw_reports = sequence(wrapper["raw_reports"], f"{context}.raw_reports")
     if len(raw_reports) < 3:
         fail(context, "at least three measured repetitions are required")
@@ -260,6 +361,7 @@ def load_report(path):
             fail(run_context, "cache_state cannot mix warm and cold measurements")
         raw_path = artifact_path(path, run.get("path"), f"{run_context}.path")
         raw = load_json(raw_path, str(raw_path))
+        register_benchmark_run(raw, raw_path, run_context, seen)
         per_run.append(raw_metrics(raw, wrapper, raw_path))
     metric_names = set().union(*(values.keys() for values in per_run))
     benchmark = {
@@ -275,11 +377,19 @@ def load_report(path):
     for index, installation in enumerate(installations):
         run_context = f"{context}.installation_runs[{index}]"
         installation = mapping(installation, run_context)
-        artifact_path(path, installation.get("raw_time"), f"{run_context}.raw_time")
+        time_path = artifact_path(path, installation.get("raw_time"), f"{run_context}.raw_time")
         io_path = artifact_path(path, installation.get("raw_io_json"), f"{run_context}.raw_io_json")
-        load_json(io_path, f"{run_context}.raw_io_json")
+        derived = time_evidence(time_path, f"{run_context}.raw_time")
+        derived.update(io_evidence(io_path, f"{run_context}.raw_io_json"))
         for name in INSTALLATION_FIELDS:
-            install_values[name].append(number(installation.get(name), f"{run_context}.{name}"))
+            if name not in derived:
+                if name in installation:
+                    fail(run_context, f"{name} must be omitted when its raw evidence is unavailable")
+                continue
+            measured = number(installation.get(name), f"{run_context}.{name}")
+            if not math.isclose(measured, derived[name], rel_tol=1e-9, abs_tol=1e-6):
+                fail(run_context, f"{name} mismatch with derived raw evidence")
+            install_values[name].append(derived[name])
     installation_summary = {name: summarize(values) for name, values in install_values.items()}
     return {
         "label": wrapper["label"],
@@ -318,8 +428,12 @@ def comparison_delta(baseline, candidate):
 def compare_reports(paths):
     if len(paths) < 2:
         raise ReportError("at least two report paths are required")
-    reports = [load_report(Path(path)) for path in paths]
+    seen = {"run_ids": {}, "artifacts": {}}
+    reports = [load_report(Path(path), seen) for path in paths]
     first = reports[0]
+    v3_revisions = {report["mod_revision"] for report in reports if report["patch_format"] == "v3"}
+    if len(v3_revisions) > 1:
+        raise ReportError("mod_revision must be common across all V3 cache tuning variants")
     identities = {}
     for report in reports:
         identity = (report["mod_revision"], report["patch_format"], report["cache_mib"])

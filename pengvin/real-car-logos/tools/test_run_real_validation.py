@@ -150,6 +150,18 @@ class ValidationScriptTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("game folder", result.stderr)
 
+    def test_build_data_cannot_contain_the_read_only_game(self):
+        container = self.root / "data-parent"
+        game = container / "game"
+        game.mkdir(parents=True)
+        (game / "game_scarlett_master.exe").write_text("not executed", encoding="utf-8")
+        env = self.environment()
+        env["REAL_CAR_LOGOS_GAME"] = str(game)
+        env["REAL_CAR_LOGOS_DATA"] = str(container)
+        result = self.invoke(self.output(), ["--dry-run"], env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("game folder", result.stderr)
+
     def test_nonempty_output_is_never_reused(self):
         output = self.output()
         output.mkdir()
@@ -178,6 +190,36 @@ class ValidationScriptTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
                 self.assertFalse(self.cargo_log.exists())
+
+    def test_pack_header_is_streamed_without_loading_the_whole_pak(self):
+        (self.root / "sitecustomize.py").write_text(
+            "import os, pathlib\n"
+            "if os.environ.get('RCL_TEST_REJECT_FULL_PACK_READ') == '1':\n"
+            "    def guarded_read_bytes(path, *args, **kwargs):\n"
+            "        if str(path).endswith('.pak'):\n"
+            "            raise AssertionError('whole PAK read is forbidden by synthetic test')\n"
+            "        return original_read_bytes(path, *args, **kwargs)\n"
+            "    original_read_bytes = pathlib.Path.read_bytes\n"
+            "    pathlib.Path.read_bytes = guarded_read_bytes\n",
+            encoding="utf-8",
+        )
+        env = self.environment()
+        env["PYTHONPATH"] = str(self.root)
+        env["RCL_TEST_REJECT_FULL_PACK_READ"] = "1"
+        result = self.invoke(self.output(), ["--dry-run"], env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_declared_pack_header_length_cannot_exceed_the_actual_file(self):
+        damaged = self.root / "truncated-header.pak"
+        contents = bytearray(self.pak.read_bytes())
+        declared = struct.unpack_from("<Q", contents, 8)[0]
+        struct.pack_into("<Q", contents, 8, declared + 1)
+        damaged.write_bytes(contents)
+        env = self.environment()
+        env["REAL_CAR_LOGOS_PAK"] = str(damaged)
+        result = self.invoke(self.output(), ["--dry-run"], env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertRegex(result.stderr, "header length|truncated")
 
     def test_explicit_real_mode_runs_only_ignored_build_and_every_and_keeps_raw_outputs(self):
         output = self.output()
