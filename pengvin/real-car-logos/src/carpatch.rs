@@ -1,14 +1,16 @@
-//! `.carpatch` files (version 2), as `carswap.dll` reads them.
+//! `.carpatch` files (versions 2 and 3), as `carswap.dll` and PengVIn read them.
 //!
 //! Little endian: "CARPATCH", u32 version, u32 flags, u32 parts, u32 0, u64 archive size; per part:
-//! u64 offset, u64 old length, u64 new length, u32 starts, u32 0, the starts (u64 each), the original
-//! bytes, the new bytes.
+//! u64 offset, u64 old length, u64 new length, u32 starts, u32 0, the starts (u64 each). Version 2
+//! then stores the original bytes and the new bytes; version 3 stores the original's SHA-256 and
+//! only the new bytes.
 //!
 //! A part may be longer than what it replaces (its archive's table, patched too, gives the new sizes).
 //! In the file, its end lies over other entries' data, so it is only given to reads that start exactly
 //! where one of its pieces starts, which is how the game reads them, or inside what it replaces.
 
 use memmap2::{Advice, Mmap};
+use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::ops::Range;
 use std::os::unix::fs::FileExt;
@@ -19,11 +21,18 @@ const NEEDS_UNSIGNED: u32 = 1;
 const MAX_STARTS: u32 = 4096;
 
 #[derive(Debug)]
+enum Original {
+    Mapped(Range<usize>),
+    Sha256([u8; 32]),
+}
+
+#[derive(Debug)]
 struct Part {
     offset: u64,
-    /// Where in the file the starts, the original bytes and the new ones are. No starts: replaced in place, for any read.
-    starts: Range<usize>,
-    old: Range<usize>,
+    /// Sorted reads that get this part. No starts: replaced in place, for any read.
+    starts: Vec<u64>,
+    old_len: u64,
+    original: Original,
     new: Range<usize>,
 }
 
@@ -34,15 +43,15 @@ impl Part {
 
     /// Where what it replaces ends.
     fn old_end(&self) -> u64 {
-        self.offset + self.old.len() as u64
+        self.offset + self.old_len
     }
 
     /// Whether a read that starts at `at` gets this part.
-    fn answers(&self, file: &[u8], at: u64) -> bool {
+    fn answers(&self, at: u64) -> bool {
         // An added entry has 16 old bytes; the others also answer a read that goes on inside them.
         self.starts.is_empty()
-            || (self.old.len() > 16 && at > self.offset && at < self.old_end())
-            || file[self.starts.clone()].as_chunks().0.contains(&at.to_le_bytes())
+            || (self.old_len > 16 && at > self.offset && at < self.old_end())
+            || self.starts.contains(&at)
     }
 }
 
@@ -101,14 +110,33 @@ impl Patch {
     pub fn fits(&self, archive: &File) -> std::io::Result<bool> {
         let mut now = vec![0; 1 << 20];
         for p in &self.parts {
-            let mut at = p.offset;
-            for old in self.file[p.old.clone()].chunks(now.len()) {
-                let now = &mut now[..old.len()];
-                archive.read_exact_at(now, at)?;
-                if now != old {
-                    return Ok(false);
+            match &p.original {
+                Original::Mapped(old) => {
+                    let mut at = p.offset;
+                    for old in self.file[old.clone()].chunks(now.len()) {
+                        let now = &mut now[..old.len()];
+                        archive.read_exact_at(now, at)?;
+                        if now != old {
+                            return Ok(false);
+                        }
+                        at += old.len() as u64;
+                    }
                 }
-                at += old.len() as u64;
+                Original::Sha256(expected) => {
+                    let mut hash = Sha256::new();
+                    let mut at = p.offset;
+                    let mut left = p.old_len;
+                    while left != 0 {
+                        let len = left.min(now.len() as u64) as usize;
+                        archive.read_exact_at(&mut now[..len], at)?;
+                        hash.update(&now[..len]);
+                        at += len as u64;
+                        left -= len as u64;
+                    }
+                    if hash.finalize().as_slice() != expected {
+                        return Ok(false);
+                    }
+                }
             }
         }
         Ok(true)
@@ -120,7 +148,7 @@ impl Patch {
         let end = at.saturating_add(len as u64);
         self.parts.iter().filter_map(move |p| {
             let (from, to) = (at.max(p.offset), end.min(p.end()));
-            if from >= to || !p.answers(file, at) {
+            if from >= to || !p.answers(at) {
                 return None;
             }
             let new = &file[p.new.clone()];
@@ -133,33 +161,54 @@ impl Patch {
 }
 
 fn parse(d: &[u8]) -> Option<(u64, u32, Vec<Part>)> {
-    let u32_at = |at: usize| Some(u32::from_le_bytes(d.get(at..at + 4)?.try_into().ok()?));
-    let u64_at = |at: usize| Some(u64::from_le_bytes(d.get(at..at + 8)?.try_into().ok()?));
+    let u32_at = |at: usize| {
+        Some(u32::from_le_bytes(d.get(at..at.checked_add(4)?)?.try_into().ok()?))
+    };
+    let u64_at = |at: usize| {
+        Some(u64::from_le_bytes(d.get(at..at.checked_add(8)?)?.try_into().ok()?))
+    };
     let (version, flags, count, archive) = (u32_at(8)?, u32_at(12)?, u32_at(16)?, u64_at(24)?);
-    if d[..8] != *b"CARPATCH" || version != 2 || flags & !NEEDS_UNSIGNED != 0 || count == 0 {
+    if d.get(..8)? != b"CARPATCH"
+        || !matches!(version, 2 | 3)
+        || flags & !NEEDS_UNSIGNED != 0
+        || count == 0
+        || version == 3 && u32_at(20)? != 0
+    {
         return None;
     }
     let mut parts = Vec::new();
     let mut at = 32usize;
     for _ in 0..count {
-        let (offset, old_len, new_len) = (u64_at(at)?, u64_at(at + 8)?, u64_at(at + 16)?);
-        let starts = u32_at(at + 24)?;
-        at += 32;
+        let (offset, old_len, new_len) = (u64_at(at)?, u64_at(at.checked_add(8)?)?, u64_at(at.checked_add(16)?)?);
+        let (starts, reserved) = (u32_at(at.checked_add(24)?)?, u32_at(at.checked_add(28)?)?);
+        at = at.checked_add(32)?;
         if old_len == 0
             || new_len == 0
             || offset.checked_add(old_len.max(new_len))? > archive
             || starts == 0 && old_len != new_len
             || starts > MAX_STARTS
+            || version == 3 && reserved != 0
         {
             return None;
         }
-        let old = at + 8 * starts as usize;
-        let new = old.checked_add(usize::try_from(old_len).ok()?)?;
+        let starts_len = (starts as usize).checked_mul(8)?;
+        let payload = at.checked_add(starts_len)?;
+        let new = payload.checked_add(if version == 2 { usize::try_from(old_len).ok()? } else { 32 })?;
         let end = new.checked_add(usize::try_from(new_len).ok()?)?;
         if end > d.len() {
             return None;
         }
-        parts.push(Part { offset, starts: at..old, old: old..new, new: new..end });
+        let mut owned_starts = Vec::with_capacity(starts as usize);
+        for s in d.get(at..payload)?.chunks_exact(8) {
+            owned_starts.push(u64::from_le_bytes(s.try_into().ok()?));
+        }
+        owned_starts.sort_unstable();
+        let original = if version == 2 {
+            Original::Mapped(payload..new)
+        } else {
+            Original::Sha256(d.get(payload..new)?.try_into().ok()?)
+        };
+        parts.push(Part { offset, starts: owned_starts, old_len, original, new: new..end });
         at = end;
     }
     (at == d.len()).then_some((archive, flags, parts))
@@ -189,8 +238,34 @@ pub mod tests {
         f
     }
 
+    fn v3_file(flags: u32, archive: u64, parts: &[Raw]) -> Vec<u8> {
+        use sha2::{Digest, Sha256};
+
+        let mut f = b"CARPATCH".to_vec();
+        for v in [3, flags, parts.len() as u32, 0] {
+            f.extend(v.to_le_bytes());
+        }
+        f.extend(archive.to_le_bytes());
+        for (offset, old, new, starts) in parts {
+            for v in [*offset, old.len() as u64, new.len() as u64, starts.len() as u64] {
+                f.extend(v.to_le_bytes());
+            }
+            starts.iter().for_each(|s| f.extend(s.to_le_bytes()));
+            f.extend(Sha256::digest(old));
+            f.extend(*new);
+        }
+        f
+    }
+
     pub fn patch(flags: u32, archive: u64, parts: &[Raw]) -> Patch {
         let bytes = file(flags, archive, parts);
+        let mut map = memmap2::MmapMut::map_anon(bytes.len()).unwrap();
+        map.copy_from_slice(&bytes);
+        Patch::parse("test".into(), map.make_read_only().unwrap()).unwrap()
+    }
+
+    fn v3_patch(flags: u32, archive: u64, parts: &[Raw]) -> Patch {
+        let bytes = v3_file(flags, archive, parts);
         let mut map = memmap2::MmapMut::map_anon(bytes.len()).unwrap();
         map.copy_from_slice(&bytes);
         Patch::parse("test".into(), map.make_read_only().unwrap()).unwrap()
@@ -202,6 +277,93 @@ pub mod tests {
             out[piece.place].copy_from_slice(piece.bytes);
         }
         out
+    }
+
+    #[test]
+    fn a_valid_v3_file_is_read_with_sorted_owned_starts() {
+        let p = v3_patch(
+            1,
+            100,
+            &[(10, b"abc", b"ABC", &[]), (20, b"abc", b"ABCDEF", &[24, 20, 20])],
+        );
+        assert_eq!((p.archive_size, p.needs_unsigned, p.parts.len()), (100, true, 2));
+        assert_eq!(p.parts[1].starts.clone().into_iter().collect::<Vec<_>>(), vec![20, 20, 24]);
+        assert_eq!(given(&p, 20, 8), b"ABCDEF..");
+        assert_eq!(given(&p, 24, 2), b"EF", "duplicate starts retain membership behavior");
+        assert_eq!(p.pieces(23, 2).count(), 0, "an unlisted start gets no replacement");
+    }
+
+    #[test]
+    fn a_damaged_v3_file_is_refused() {
+        let good = v3_file(0, 100, &[(10, b"abc", b"ABCD", &[24, 10])]);
+        assert!(parse(&good).is_some());
+        for n in 0..good.len() {
+            assert!(parse(&good[..n]).is_none(), "cut to {n} bytes");
+        }
+        assert!(parse(&[&good[..], b"x"].concat()).is_none(), "a byte too many");
+
+        for version in [0, 1, 2, 4, u32::MAX] {
+            let mut bad = good.clone();
+            bad[8..12].copy_from_slice(&version.to_le_bytes());
+            assert!(parse(&bad).is_none(), "version {version}");
+        }
+        for flags in [2, u32::MAX] {
+            let mut bad = good.clone();
+            bad[12..16].copy_from_slice(&flags.to_le_bytes());
+            assert!(parse(&bad).is_none(), "flags {flags}");
+        }
+        for count in [0, 2, u32::MAX] {
+            let mut bad = good.clone();
+            bad[16..20].copy_from_slice(&count.to_le_bytes());
+            assert!(parse(&bad).is_none(), "part count {count}");
+        }
+        for at in [0, 20, 60] {
+            let mut bad = good.clone();
+            bad[at] ^= 1;
+            assert!(parse(&bad).is_none(), "magic or reserved field at {at}");
+        }
+
+        let huge = u64::MAX.to_le_bytes();
+        for at in [32, 40, 48] {
+            let mut bad = good.clone();
+            bad[at..at + 8].copy_from_slice(&huge);
+            assert!(parse(&bad).is_none(), "a huge number at {at}");
+        }
+        for at in [40, 48] {
+            let mut bad = good.clone();
+            bad[at..at + 8].copy_from_slice(&0u64.to_le_bytes());
+            assert!(parse(&bad).is_none(), "a zero length at {at}");
+        }
+        let mut excess_starts = good.clone();
+        excess_starts[56..60].copy_from_slice(&(MAX_STARTS + 1).to_le_bytes());
+        assert!(parse(&excess_starts).is_none(), "too many starts");
+
+        let mut past_file = good.clone();
+        past_file[48..56].copy_from_slice(&5u64.to_le_bytes());
+        assert!(parse(&past_file).is_none(), "replacement ends past the patch file");
+        assert!(parse(&v3_file(0, 12, &[(10, b"abc", b"ABC", &[])])).is_none(), "past the archive's end");
+        assert!(parse(&v3_file(0, 100, &[(10, b"abc", b"ABCD", &[])])).is_none(), "grew without starts");
+        assert!(parse(&v3_file(0, 100, &[])).is_none(), "no parts");
+    }
+
+    #[test]
+    fn v3_original_digest_validation_streams_one_mib_chunks() {
+        let original: Vec<u8> = (0..2 * (1 << 20) + 17).map(|i| (i % 251) as u8).collect();
+        let changed = vec![b'X'; original.len()];
+        let p = v3_patch(0, original.len() as u64, &[(0, &original, &changed, &[])]);
+        let dir = std::env::temp_dir().join(format!("real-car-logos-v3-digest-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let matching = dir.join("matching");
+        let modified = dir.join("modified");
+        std::fs::write(&matching, &original).unwrap();
+        let mut different = original.clone();
+        different[(1 << 20) + 9] ^= 1;
+        std::fs::write(&modified, &different).unwrap();
+        let (matching, modified) = (File::open(&matching).unwrap(), File::open(&modified).unwrap());
+        assert!(matching.metadata().unwrap().len() == modified.metadata().unwrap().len());
+        assert!(p.fits(&matching).unwrap(), "the identical original must pass beyond one buffer");
+        assert!(!p.fits(&modified).unwrap(), "one changed byte after the first buffer must fail");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

@@ -276,6 +276,7 @@ dependencies = [
  "patch-builder",
  "pengvin-mod",
  "serde_json",
+ "sha2",
  "toml",
  "vicerpf-core",
 ]
