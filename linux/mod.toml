@@ -1,0 +1,7 @@
+name = "Real Car Logos (carswap)"
+version = "1.9.0"
+author = "robin00795 (Linux/PengVIn port: Gegude)"
+description = "Real car badges and names, applied in memory from the .carpatch files built for your copy of the game. PengVIn native Linux port of carswap."
+library = "carswap.so"
+enabled = false
+abi = "1.6"

@@ -58,6 +58,7 @@ Also in this version, fixes made since 1.9:
   - Panigale 1199 (`carbonrs`): the PANIGALE sticker is no longer cut.
   - The installer runs again without the Visual C++ runtime (the 1.7 installer needed it).
 - VIctory Suspect: empty its `dstorage` cache folder after installing (see the README).
+- Linux / PengVIn: native Linux mod (`linux/`, PengVIn mod ABI 1.6) that applies the same `.carpatch` files in memory through PengVIn's file watcher and VFS overrides; build, patch-generation and packaging scripts in `scripts/pengvin/`. Grown parts read through BCPACK-compressed blocks stay original until PengVIn exposes a raw-source hook.
 
 ## 1.8
 - Motorbike brand stickers redone (they were not in the liveries): DUCATI instead of PRINCIPE on the Panigale V2 (`alvinov1`), Ducati shield instead of the Nagasaki star on the Panigale 1199 (`carbonrs`), HONDA and the Honda wing instead of DINKA (`double`, `enduro`, `verus`), Harley-Davidson bar and shield instead of Western, the Night Rod daggers and Liberty City Cycles, Yamaha tuning forks, KTM, and the model names (CBR600RR, GSX-R1000, RAPTOR 700, ZUMA, YZ450F, BREAKOUT, STREETFIGHTER, OUTLANDER...). 32 stickers.

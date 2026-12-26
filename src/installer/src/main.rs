@@ -35,6 +35,10 @@ fn sha_file(p: &Path) -> Result<String> {
 fn text<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
     v[k].as_str().with_context(|| format!("\"{k}\" missing"))
 }
+/// Archive paths in the plans may use Windows separators; '/' works on every platform.
+fn game_path(game: &Path, rel: &str) -> PathBuf {
+    game.join(rel.replace('\\', "/"))
+}
 
 // ---- differences: copies from the original (op 1: where, length) and new bytes (op 0: length) ----
 
@@ -342,7 +346,7 @@ fn make(game: &Path, out: &Path, plans: &[String]) -> Result<()> {
         let pp = Path::new(pp);
         let dir = pp.parent().unwrap_or(Path::new("."));
         let plan: Value = serde_json::from_slice(&std::fs::read(pp)?)?;
-        let archive = game.join(text(&plan, "archive")?);
+        let archive = game_path(game, text(&plan, "archive")?);
         if let Some(r) = plan["raw"].as_str() {
             let c = std::fs::read(dir.join(r))?;
             let (places, mixed) = raw_parts(&c)?;
@@ -417,7 +421,7 @@ fn packed<'a>(pack: &'a Pack, e: &Value) -> Result<&'a [u8]> {
 fn check_game(game: &Path, pack: &Pack) -> Result<()> {
     ensure!(game.join("game_scarlett_master.exe").is_file(), "{} : pas le dossier du jeu (game_scarlett_master.exe absent) / not the game folder", game.display());
     for p in patches(pack)? {
-        let f = game.join(text(p, "archive")?);
+        let f = game_path(game, text(p, "archive")?);
         let n = std::fs::metadata(&f).with_context(|| format!("{} introuvable / not found", f.display()))?.len();
         ensure!(Some(n) == p["size"].as_u64(), "{} : {VERSION}", f.display());
     }
@@ -431,7 +435,7 @@ fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
         let out = text(p, "out")?;
         ensure!(Path::new(out).components().count() == 1 && out.ends_with(".carpatch"), "logos.pak : nom refuse / bad name");
         println!("  [{}/{}] {out}", k + 1, list.len());
-        let archive = game.join(text(p, "archive")?);
+        let archive = game_path(game, text(p, "archive")?);
         if !p["places"].is_null() {
             let places: Vec<(u64, usize)> = serde_json::from_value(p["places"].clone())?;
             let mut d = Vec::new();
@@ -486,6 +490,7 @@ fn mods_folder(given: Option<String>) -> Result<PathBuf> {
     Ok(m)
 }
 
+#[cfg(windows)]
 fn not_running() -> Result<()> {
     if cfg!(feature = "essai") {
         return Ok(());
@@ -497,6 +502,13 @@ fn not_running() -> Result<()> {
             bail!("ferme le jeu et son lanceur, puis recommence / close the game and its launcher, then retry ({})", n.split('"').next().unwrap_or(""));
         }
     }
+    Ok(())
+}
+
+/// On Linux the installer is used non-interactively (--exporter / --fabriquer);
+/// `tasklist` does not exist there and there is no Windows mod folder to guard.
+#[cfg(not(windows))]
+fn not_running() -> Result<()> {
     Ok(())
 }
 

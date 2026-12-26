@@ -6,6 +6,7 @@ Take `Vrais-Logos-Voitures-2.0.zip`. The green "Code" button only gives the sour
 
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
+On Linux it also runs as a native PengVIn mod (mod ABI 1.6): see [`linux/README.md`](linux/README.md).
 
 *[Version française plus bas](#version-française)*
 
@@ -59,6 +60,18 @@ To update from an older version, do the same: the installer replaces it.
 
 To remove the mod, run `Desinstaller.bat`.
 
+### Linux (PengVIn)
+
+PengVIn does not load `.dll` mods. It has its own version of this mod in [`linux`](linux/README.md): a native Linux mod (`carswap.so`, PengVIn ABI 1.6) with the same badges and names, which applies `.carpatch` files built from your own game in memory.
+
+```sh
+scripts/pengvin/build.sh
+scripts/pengvin/make-patches.sh <game-folder> <logos.pak> /tmp/carswap-patches
+scripts/pengvin/package.sh /tmp/carswap-patches
+```
+
+Copy `dist/carswap/` into PengVIn's mods folder and enable it in the Mods tab. Needs PengVIn 0.3.1 or newer. Known limit: parts read through BCPACK-compressed archive blocks stay original for now, because PengVIn ABI 1.6 has no raw-source hook before decoding (details in [`linux/README.md`](linux/README.md)).
+
 ## Known limits
 
 - Some damaged panels go back to the old badge after a crash.
@@ -79,9 +92,11 @@ To remove the mod, run `Desinstaller.bat`.
 | `src/loader` | `carswap.dll`, which gives the game the changed parts in memory |
 | `src/installer` | the installer and uninstaller (Rust) |
 | `src/vicerpf-core` | archive reading, modified from [vicerpf](https://github.com/0x000NULL/vicerpf) (MIT) |
+| `linux` | native PengVIn (Linux) version: `carswap.so` source, manifest, ABI header, tests and docs |
+| `scripts/pengvin` | Linux build, patch-generation, packaging and test scripts |
 | `paquet` | the texts and scripts shipped in the zip |
 
-Run `build.cmd` in `src/loader` or `src/installer` to build them. The badge data (`logos.pak`) is only in the release zip.
+Run `build.cmd` in `src/loader` or `src/installer` to build them; the Linux/PengVIn mod is built with `scripts/pengvin/build.sh` (see [`linux/README.md`](linux/README.md)). The badge data (`logos.pak`) is only in the release zip.
 
 ## Credits
 
