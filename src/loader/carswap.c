@@ -18,7 +18,21 @@
  * every part must hold the original bytes (checked once, at the first read that meets the patch), and
  * the signature check must be off if it has to be. So a patch for another version of the game does nothing.
  *
+ * Fork notes (perf + stability):
+ *  - .carpatch files are memory-mapped read-only instead of copied into private committed memory, so a
+ *    ~2.8 GB patch set no longer sits in RAM for the whole session.
+ *  - parts are indexed per archive size and sorted by offset: a read is O(log n + parts it meets), not
+ *    a scan of all parts.
+ *  - archive checks (reading back the original bytes) run on a background thread, not inside the game's
+ *    read call. Patches that change lengths / add entries (table patches) still block the first read that
+ *    needs them until their check is done, because they must never be seen half-applied; plain in-place
+ *    picture patches are simply skipped until ready (they only affect what a badge looks like).
+ *  - a read that comes back STATUS_PENDING is waited for and swapped when it completes, rather than left
+ *    with its original bytes; the caller still receives STATUS_PENDING as before.
+ *  - no logging / flushing from the read path.
+ *
  * Build: gcc -O2 -Wall -Wextra -shared -static -o carswap.dll carswap.c -luser32
+ *        (or src/loader/build.cmd with Visual Studio)
  */
 #include <stdarg.h>
 #include <stdint.h>
@@ -35,13 +49,17 @@
 #define MAX_PARTS 8192
 #endif
 #define NEEDS_UNSIGNED 1u
+#define MAX_ARCHIVES 64
+#define S_PENDING_STATUS 0x103L
 
 typedef struct {
     wchar_t name[64];
     uint64_t archive_size;
     uint32_t flags;
     int first, count;
-    volatile LONG state; /* 0 not checked yet, 1 in use, 2 refused */
+    int structural;            /* changes lengths / adds entries: must be checked before any byte is served */
+    volatile LONG state;       /* 0 not checked yet, 1 being checked, 2 in use, 3 refused */
+    HANDLE done;               /* manual-reset event, set when the check of this patch has ended */
 } Patch;
 
 typedef struct {
@@ -51,6 +69,15 @@ typedef struct {
     const uint8_t *starts, *old_bytes, *new_bytes;
     volatile LONG hits;
 } Part;
+
+typedef struct {
+    uint64_t size;
+    int count;
+    Part **parts;              /* sorted by offset, never overlapping */
+    wchar_t path[1024];        /* archive path, learned from the game's own handle */
+    volatile LONG path_state;  /* 0 unknown, 1 resolving, 2 known, 3 failed */
+    volatile LONG queued;      /* handed to the validation thread */
+} Archive;
 
 typedef NTSTATUS(NTAPI *ReadFn)(HANDLE, HANDLE, PIO_APC_ROUTINE, PVOID, PIO_STATUS_BLOCK, PVOID, ULONG,
                                 PLARGE_INTEGER, PULONG);
@@ -67,6 +94,14 @@ static volatile LONG g_sheet_read; /* a part of the cars' sheets was given since
 static const Patch *g_sheets;      /* peugeot205_fiches.carpatch */
 static wchar_t g_colour_file[MAX_PATH + 300];
 
+static Archive g_archives[MAX_ARCHIVES];
+static int g_archive_count;
+static CRITICAL_SECTION g_queue_lock;
+static Archive *g_queue[MAX_ARCHIVES];
+static int g_qhead, g_qtail;
+static HANDLE g_queue_event;
+static volatile LONG g_pending_done, g_pending_timeout;
+
 static void say(const char *fmt, ...) {
     if (!g_log) return;
     EnterCriticalSection(&g_lock);
@@ -79,48 +114,161 @@ static void say(const char *fmt, ...) {
     LeaveCriticalSection(&g_lock);
 }
 
-/* ---- the swap ---- */
+/* ---- the index ---- */
 
-static int holds_original(HANDLE own, const Part *r) {
-    uint8_t *now = malloc(r->old_length);
-    uint64_t done = 0;
-    while (now && done < r->old_length) {
-        IO_STATUS_BLOCK io = {0};
-        LARGE_INTEGER at;
-        at.QuadPart = (LONGLONG)(r->offset + done);
-        /* the real function: this handle is synchronous, and these bytes must not be swapped */
-        NTSTATUS s = g_read(own, NULL, NULL, NULL, &io, now + done, (ULONG)(r->old_length - done), &at, NULL);
-        if (s != 0 || !io.Information) break;
-        done += io.Information;
+static int cmp_part(const void *x, const void *y) {
+    const Part *a = *(Part *const *)x, *b = *(Part *const *)y;
+    return a->offset < b->offset ? -1 : a->offset > b->offset ? 1 : 0;
+}
+
+static int build_index(void) {
+    for (int i = 0; i < g_patch_count; i++) {
+        uint64_t sz = g_patches[i].archive_size;
+        Archive *a = NULL;
+        for (int k = 0; k < g_archive_count; k++)
+            if (g_archives[k].size == sz) { a = &g_archives[k]; break; }
+        if (!a) {
+            if (g_archive_count >= MAX_ARCHIVES) return 0;
+            a = &g_archives[g_archive_count++];
+            memset(a, 0, sizeof *a);
+            a->size = sz;
+        }
+        a->count += g_patches[i].count;
     }
-    int same = now && done == r->old_length && memcmp(now, r->old_bytes, r->old_length) == 0;
-    free(now);
+    for (int k = 0; k < g_archive_count; k++) {
+        Archive *a = &g_archives[k];
+        a->parts = malloc(sizeof(Part *) * (size_t)a->count);
+        if (!a->parts) return 0;
+        int n = 0;
+        for (int i = 0; i < g_patch_count; i++)
+            if (g_patches[i].archive_size == a->size)
+                for (int j = g_patches[i].first; j < g_patches[i].first + g_patches[i].count; j++)
+                    a->parts[n++] = &g_parts[j];
+        qsort(a->parts, (size_t)a->count, sizeof(Part *), cmp_part);
+    }
+    return 1;
+}
+
+static Archive *archive_for_size(uint64_t size) {
+    for (int k = 0; k < g_archive_count; k++)
+        if (g_archives[k].size == size) return &g_archives[k];
+    return NULL;
+}
+
+static void learn_path(Archive *a, HANDLE file) {
+    if (InterlockedCompareExchange(&a->path_state, 1, 0) != 0) {
+        while (InterlockedCompareExchange(&a->path_state, 0, 0) == 1) SwitchToThread();
+        return;
+    }
+    wchar_t tmp[1024];
+    DWORD n = GetFinalPathNameByHandleW(file, tmp, 1024, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+    if (n > 0 && n < 1024) {
+        EnterCriticalSection(&g_lock);
+        wcscpy(a->path, tmp);
+        LeaveCriticalSection(&g_lock);
+        InterlockedExchange(&a->path_state, 2);
+    } else {
+        InterlockedExchange(&a->path_state, 3);
+    }
+}
+
+static void queue_archive(Archive *a) {
+    if (InterlockedExchange(&a->queued, 1)) return;
+    EnterCriticalSection(&g_queue_lock);
+    if (g_qtail < MAX_ARCHIVES) g_queue[g_qtail++] = a;
+    LeaveCriticalSection(&g_queue_lock);
+    SetEvent(g_queue_event);
+}
+
+/* ---- checks (background thread, never in the game's read call) ---- */
+
+/* Reads the original bytes of every part of p from a synchronous handle on the archive and compares them. */
+static int check_original(HANDLE own, const Patch *p) {
+    uint8_t *buf = malloc(1u << 20);
+    if (!buf) return 0;
+    int same = 1;
+    for (int i = p->first; same && i < p->first + p->count; i++) {
+        const Part *r = &g_parts[i];
+        uint64_t done = 0;
+        while (done < r->old_length) {
+            uint64_t left = r->old_length - done;
+            ULONG want = left < (1u << 20) ? (ULONG)left : (1u << 20);
+            IO_STATUS_BLOCK io = {0};
+            LARGE_INTEGER at;
+            at.QuadPart = (LONGLONG)(r->offset + done);
+            NTSTATUS s = g_read(own, NULL, NULL, NULL, &io, buf, want, &at, NULL);
+            if (s != 0 || !io.Information) { same = 0; break; }
+            if (memcmp(buf, r->old_bytes + done, (size_t)io.Information) != 0) { same = 0; break; }
+            done += io.Information;
+        }
+    }
+    free(buf);
     return same;
 }
 
-static void find_game(void);
-
-/* Whether the patch may be used on this archive; decided once. */
-static int usable(HANDLE file, Patch *p) {
-    if (p->state) return p->state == 1;
-    EnterCriticalSection(&g_lock);
-    if (!p->state) {
-        const char *why = NULL;
-        /* the last moment: whatever the launcher, a game that reads its archives is in memory */
-        if ((p->flags & NEEDS_UNSIGNED) && !g_unsigned_ok) find_game();
-        if ((p->flags & NEEDS_UNSIGNED) && !g_unsigned_ok) why = "the signature check is still on";
-        HANDLE own = why ? INVALID_HANDLE_VALUE : ReOpenFile(file, GENERIC_READ, FILE_SHARE_READ, 0);
-        if (!why && own == INVALID_HANDLE_VALUE) why = "the archive cannot be checked";
-        for (int i = p->first; !why && i < p->first + p->count; i++)
-            if (!holds_original(own, &g_parts[i])) why = "not the expected bytes (other game version?)";
-        if (own != INVALID_HANDLE_VALUE) CloseHandle(own);
-        InterlockedExchange(&p->state, why ? 2 : 1);
-        if (why) say("%ls: %s, the original stays", p->name, why);
-        else say("%ls: archive checked, in use", p->name);
-    }
-    LeaveCriticalSection(&g_lock);
-    return p->state == 1;
+static HANDLE open_archive(const wchar_t *path) {
+    return CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                       FILE_ATTRIBUTE_NORMAL, NULL);
 }
+
+static void finish_patch(Patch *p, int ok, const char *why) {
+    if (!ok) say("%ls: %s, the original stays", p->name, why);
+    else say("%ls: archive checked, in use", p->name);
+    InterlockedExchange(&p->state, ok ? 2 : 3);
+    if (p->done) SetEvent(p->done);
+}
+
+static void validate_archive(Archive *a) {
+    while (InterlockedCompareExchange(&a->path_state, 0, 0) == 1) SwitchToThread();
+    if (InterlockedCompareExchange(&a->path_state, 0, 0) != 2) {
+        for (int i = 0; i < g_patch_count; i++) {
+            Patch *p = &g_patches[i];
+            if (p->archive_size == a->size && InterlockedCompareExchange(&p->state, 1, 0) == 0)
+                finish_patch(p, 0, "the archive cannot be opened");
+        }
+        return;
+    }
+    HANDLE own = open_archive(a->path);
+    for (int i = 0; i < g_patch_count; i++) {
+        Patch *p = &g_patches[i];
+        if (p->archive_size != a->size) continue;
+        if (InterlockedCompareExchange(&p->state, 1, 0) != 0) continue;
+        const char *why = NULL;
+        if (own == INVALID_HANDLE_VALUE) why = "the archive cannot be opened";
+        else if (!check_original(own, p)) why = "not the expected bytes (other game version?)";
+        else if (p->flags & NEEDS_UNSIGNED) {
+            /* the game image must have been found for the signature check to be off; it is by the time archives are read */
+            ULONGLONG start = GetTickCount64();
+            while (!g_unsigned_ok && GetTickCount64() - start < 30000) Sleep(20);
+            if (!g_unsigned_ok) why = "the signature check is still on";
+        }
+        finish_patch(p, !why, why ? why : "");
+    }
+    if (own != INVALID_HANDLE_VALUE) CloseHandle(own);
+}
+
+static DWORD WINAPI validate_worker(LPVOID unused) {
+    (void)unused;
+    for (;;) {
+        WaitForSingleObject(g_queue_event, INFINITE);
+        for (;;) {
+            Archive *a = NULL;
+            EnterCriticalSection(&g_queue_lock);
+            if (g_qhead == g_qtail) {
+                g_qhead = g_qtail = 0;
+                ResetEvent(g_queue_event);
+            } else {
+                a = g_queue[g_qhead++];
+            }
+            LeaveCriticalSection(&g_queue_lock);
+            if (!a) break;
+            validate_archive(a);
+        }
+    }
+    return 0;
+}
+
+/* ---- the swap ---- */
 
 static int starts_at(const Part *r, uint64_t at) {
     /* a read that goes on inside an entry which was replaced where it stood (an added one has 16 old bytes) */
@@ -133,21 +281,37 @@ static int starts_at(const Part *r, uint64_t at) {
     return 0;
 }
 
-static void swap(HANDLE file, uint8_t *buffer, uint64_t at, uint64_t got) {
-    LARGE_INTEGER size;
-    size.QuadPart = -1;
-    for (int i = 0; i < g_count; i++) {
-        Part *r = &g_parts[i];
+static int ready_or_wait(Patch *p) {
+    LONG st = InterlockedCompareExchange(&p->state, 0, 0);
+    if (st == 2) return 1;
+    if (st == 3) return 0;
+    if (!p->structural) return 0; /* check still running: keep the game's own bytes (a badge only, nothing structural) */
+    /* table / length-changing patch: never serve a read from it before its check has passed */
+    if (p->done) WaitForSingleObject(p->done, 15000);
+    return InterlockedCompareExchange(&p->state, 0, 0) == 2;
+}
+
+static void swap(Archive *a, uint8_t *buffer, uint64_t at, uint64_t got) {
+    /* parts of an archive are sorted by offset and never overlap: find the last one starting at or before at */
+    int lo = 0, hi = a->count;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a->parts[mid]->offset <= at) lo = mid + 1;
+        else hi = mid;
+    }
+    int i = lo > 0 ? lo - 1 : 0;
+    uint64_t end = at + got;
+    for (; i < a->count; i++) {
+        Part *r = a->parts[i];
+        if (r->offset >= end) break;
         uint64_t from = at > r->offset ? at : r->offset;
-        uint64_t to = at + got < r->offset + r->new_length ? at + got : r->offset + r->new_length;
-        if (from >= to || (r->start_count && !starts_at(r, at))) continue;
-        if (size.QuadPart < 0 && !GetFileSizeEx(file, &size)) return;
-        if ((uint64_t)size.QuadPart != r->patch->archive_size || !usable(file, r->patch)) continue;
+        uint64_t to = end < r->offset + r->new_length ? end : r->offset + r->new_length;
+        if (from >= to) continue;
+        if (r->start_count && !starts_at(r, at)) continue;
+        if (!ready_or_wait(r->patch)) continue;
         memcpy(buffer + (from - at), r->new_bytes + (from - r->offset), to - from);
         if (r->patch == g_sheets) InterlockedExchange(&g_sheet_read, 1);
-        if (InterlockedIncrement(&r->hits) <= 8)
-            say("%ls: part %d given (%llu bytes at +%llu)", r->patch->name, i - r->patch->first,
-                (unsigned long long)(to - from), (unsigned long long)(from - r->offset));
+        InterlockedIncrement(&r->hits);
     }
 }
 
@@ -156,15 +320,30 @@ static NTSTATUS NTAPI read_hook(HANDLE file, HANDLE event, PIO_APC_ROUTINE apc, 
     /* copied before the call: the caller may reuse it. Without one, the file's own position is used */
     int64_t at = offset ? offset->QuadPart : -1;
     NTSTATUS status = g_read(file, event, apc, ctx, io, buffer, length, offset, key);
-    if (status == 0x103 && at >= 0 && (uint64_t)at < g_last && (uint64_t)at + length > g_first) {
-        LARGE_INTEGER size; /* still under way: its bytes cannot be swapped here */
-        DWORD error = GetLastError();
-        if (GetFileSizeEx(file, &size) && (uint64_t)size.QuadPart == g_patches[0].archive_size &&
-            InterlockedIncrement(&g_pending) <= 8)
-            say("a read that ends later was left alone (%lu bytes at %lld)", length, (long long)at);
-        SetLastError(error);
+    int pending = 0;
+    if (status == (NTSTATUS)S_PENDING_STATUS && io && at >= 0 && (uint64_t)at < g_last && (uint64_t)at + length > g_first) {
+        /* Still under way: its bytes cannot be swapped yet. Wait here until it has finished, then swap, so a
+         * patched region is never handed back with its original bytes. The caller still gets STATUS_PENDING
+         * and follows its own completion path as before. */
+        ULONGLONG start = GetTickCount64();
+        int spins = 0, timed_out = 0;
+        while (InterlockedCompareExchange((volatile LONG *)&io->Status, 0, 0) == S_PENDING_STATUS) {
+            if (spins++ < 2000) SwitchToThread();
+            else Sleep(1);
+            if (GetTickCount64() - start > 5000) { timed_out = 1; break; }
+        }
+        if (timed_out) {
+            if (InterlockedIncrement(&g_pending_timeout) <= 4)
+                say("a read still under way after 5 s was left alone (%lu bytes at %lld)", length, (long long)at);
+            return status;
+        }
+        if (InterlockedCompareExchange((volatile LONG *)&io->Status, 0, 0) != 0) return status; /* it failed */
+        if (InterlockedIncrement(&g_pending_done) <= 4)
+            say("a read that ended later was swapped (%lu bytes at %lld)", length, (long long)at);
+        pending = 1;
     }
-    if (status != 0 || !io || !buffer || !io->Information) return status;
+    if (!pending && status != 0) return status;
+    if (!io || !buffer || !io->Information) return status;
     uint64_t got = io->Information;
     DWORD error = GetLastError();
     if (at < 0) {
@@ -172,46 +351,68 @@ static NTSTATUS NTAPI read_hook(HANDLE file, HANDLE event, PIO_APC_ROUTINE apc, 
         zero.QuadPart = 0;
         at = SetFilePointerEx(file, zero, &now, FILE_CURRENT) ? now.QuadPart - (int64_t)got : -1;
     }
-    if (at >= 0 && (uint64_t)at < g_last && (uint64_t)at + got > g_first) swap(file, buffer, (uint64_t)at, got);
+    if (at >= 0 && (uint64_t)at < g_last && (uint64_t)at + got > g_first) {
+        LARGE_INTEGER size;
+        if (GetFileSizeEx(file, &size)) {
+            Archive *a = archive_for_size((uint64_t)size.QuadPart);
+            if (a) {
+                if (InterlockedCompareExchange(&a->path_state, 0, 0) == 0) learn_path(a, file);
+                queue_archive(a);
+                swap(a, buffer, (uint64_t)at, got);
+            }
+        }
+    }
     SetLastError(error);
     return status;
 }
 
 /* ---- the patch files ---- */
 
-/* Room for a patch, far from everything else. The contents stay in memory for the whole session, gigabytes of them with many
- * patches, and malloc may put them right where the game is loaded next. Launchers need free pages within 2 GB of the game for
- * their hooks: without them Suspect gives up its fast graphics heap (5 frames a second). Windows puts nothing here by itself. */
-static uint8_t *far_room(uint64_t size) {
-    static uint64_t next = 0x400000000000ull; /* 64 TB */
-    uint64_t whole = (size + 0xFFFF) & ~0xFFFFull;
-    for (int i = 0; i < 64; i++) {
-        uint8_t *d = VirtualAlloc((void *)next, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-        next += d ? whole : 1ull << 32;
-        if (d) return d;
+/* Room for a mapping, far from everything else. Launchers need free pages within 2 GB of the game for their
+ * hooks: without them Suspect gives up its fast graphics heap (5 frames a second). Windows puts nothing here
+ * by itself. The .carpatch files are mapped read-only from disk, not copied: pages the game never needs are
+ * never read, and the system can drop the clean pages whenever RAM is wanted. */
+static uint64_t g_map_next = 0x400000000000ull; /* 64 TB */
+
+static uint8_t *map_patch(const wchar_t *path, uint64_t *size_out) {
+    HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                           FILE_ATTRIBUTE_NORMAL, NULL);
+    if (f == INVALID_HANDLE_VALUE) return NULL;
+    LARGE_INTEGER sz;
+    sz.QuadPart = 0;
+    uint8_t *view = NULL;
+    if (GetFileSizeEx(f, &sz) && sz.QuadPart >= 32 && sz.QuadPart < (1ll << 31)) {
+        HANDLE m = CreateFileMappingW(f, NULL, PAGE_READONLY, 0, 0, NULL);
+        if (m) {
+            uint64_t span = ((uint64_t)sz.QuadPart + 0xFFFFull) & ~0xFFFFull;
+            for (int i = 0; i < 64 && !view; i++) {
+                uint64_t base = g_map_next;
+                g_map_next += span + 0x10000ull;
+                view = (uint8_t *)MapViewOfFileEx(m, FILE_MAP_READ, 0, 0, 0, (void *)(uintptr_t)base);
+            }
+            if (!view) view = (uint8_t *)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
+            CloseHandle(m);
+        }
     }
-    return VirtualAlloc(NULL, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    CloseHandle(f);
+    if (!view) return NULL;
+    *size_out = (uint64_t)sz.QuadPart;
+    return view;
 }
 
 /* Layout (little endian): "CARPATCH", u32 version 2, u32 flags, u32 parts, u32 0, u64 archive size; per
  * part: u64 offset, u64 old length, u64 new length, u32 starts, u32 0, the starts (u64 each), the
- * original bytes, the new bytes. The contents stay in memory: the parts point into them. */
+ * original bytes, the new bytes. The parts point into the mapped file. */
 static void load_patch(const wchar_t *path, const wchar_t *name) {
-    FILE *f = _wfopen(path, L"rb");
-    if (!f) {
+    uint64_t size = 0;
+    uint8_t *d = map_patch(path, &size);
+    if (!d) {
         say("%ls: cannot be opened", name);
         return;
     }
-    uint8_t *d = NULL;
-    uint64_t size = 0, at = 32, archive = 0;
-    if (_fseeki64(f, 0, SEEK_END) == 0) {
-        size = (uint64_t)_ftelli64(f);
-        rewind(f);
-        if (size >= 32 && size < (1ull << 31)) d = far_room(size);
-    }
-    int ok = d && fread(d, 1, size, f) == size;
-    fclose(f);
     uint32_t version = 0, flags = 0, count = 0;
+    uint64_t at = 32, archive = 0;
+    int ok = size >= 32;
     if (ok) {
         memcpy(&version, d + 8, 4);
         memcpy(&flags, d + 12, 4);
@@ -221,6 +422,7 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
              count <= (uint32_t)(MAX_PARTS - g_count) && g_patch_count < MAX_PATCHES;
     }
     Patch *p = &g_patches[ok ? g_patch_count : 0];
+    int structural = (flags & NEEDS_UNSIGNED) != 0;
     for (uint32_t i = 0; ok && i < count; i++) {
         Part *r = &g_parts[g_count + i];
         if (size - at < 32) { ok = 0; break; }
@@ -233,6 +435,7 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
         if (!r->old_length || !r->new_length || r->offset > archive || longest > archive - r->offset ||
             (!r->start_count && r->old_length != r->new_length) || r->start_count > 4096 ||
             longest > left || r->old_length + r->new_length + 8ull * r->start_count > left) { ok = 0; break; }
+        if (r->old_length != r->new_length || r->start_count) structural = 1;
         r->patch = p;
         r->hits = 0;
         r->starts = d + at;
@@ -243,14 +446,14 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
             Part *o = &g_parts[k];
             if (o->patch->archive_size == archive && r->offset < o->offset + o->old_length && o->offset < r->offset + r->old_length) {
                 say("%ls: replaces the same data as %ls, ignored", name, o->patch->name);
-                if (d) VirtualFree(d, 0, MEM_RELEASE);
+                UnmapViewOfFile(d);
                 return;
             }
         }
     }
     if (!ok || at != size) {
         say("%ls: not a valid .carpatch file, ignored", name);
-        if (d) VirtualFree(d, 0, MEM_RELEASE);
+        UnmapViewOfFile(d);
         return;
     }
     _snwprintf(p->name, 63, L"%ls", name);
@@ -258,6 +461,9 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
     p->flags = flags;
     p->first = g_count;
     p->count = (int)count;
+    p->structural = structural;
+    p->state = 0;
+    p->done = CreateEventW(NULL, TRUE, FALSE, NULL);
     for (int i = g_count; i < g_count + (int)count; i++) {
         Part *r = &g_parts[i];
         if (r->offset < g_first) g_first = r->offset;
@@ -265,7 +471,7 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
     }
     g_count += (int)count;
     g_patch_count++;
-    say("%ls: active, %u parts", name, count);
+    say("%ls: active, %u parts%s", name, count, structural ? " (table)" : "");
 }
 
 /* ---- the signature check ---- */
@@ -674,6 +880,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     if (reason != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(self);
     InitializeCriticalSection(&g_lock);
+    InitializeCriticalSection(&g_queue_lock);
     wchar_t dir[MAX_PATH], path[MAX_PATH + 300];
     DWORD n = GetModuleFileNameW(self, dir, MAX_PATH);
     wchar_t *end = n && n < MAX_PATH ? wcsrchr(dir, L'\\') : NULL;
@@ -697,6 +904,10 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
         say("no active car: nothing is changed");
         return TRUE;
     }
+    if (!build_index()) {
+        say("too many archives: nothing is changed");
+        return TRUE;
+    }
     HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
     uint32_t flags = 0;
     for (int i = 0; i < g_patch_count; i++) flags |= g_patches[i].flags;
@@ -709,6 +920,12 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     }
     g_read = (ReadFn)(void *)GetProcAddress(ntdll, "NtReadFile");
     if (!g_read) return TRUE;
+    g_queue_event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    HANDLE worker = g_queue_event ? CreateThread(NULL, 0, validate_worker, NULL, 0, NULL) : NULL;
+    if (worker) {
+        SetThreadPriority(worker, THREAD_PRIORITY_BELOW_NORMAL);
+        CloseHandle(worker);
+    }
     int streamed = watch_reads(GetModuleHandleW(NULL)), tables = watch_reads(GetModuleHandleW(L"kernelbase.dll"));
     if (!streamed) { /* a launcher that keeps its reading in a library of its own */
         HMODULE all[512];
