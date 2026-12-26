@@ -1,5 +1,54 @@
 # Changelog
 
+## 2.0
+This version was called 1.10 during testing. The comparison sheet `docs/comparaison-2.0.jpg` shows the badges that changed.
+Most badges below were redone by a tester, thank you. Everything not named here is unchanged from 1.9.
+
+Badges redone, whole car:
+- Dodge Ram (`bison`, `bison1800`, `bison4`, `bison900`): silver ram's head shield in the grille (the 1800 has wider RAM letters there), "RAM 1500" on the doors of the '95 (`bison4`), RAM pressed cleanly into the seats and the dashboard plate of the `bison`. The steering wheels stay as in 1.9, and so do the raised RAM letters on the doors and tailgate of the `bison` (`.zdr`).
+- Dodge: snake shield on the Viper (`banshee`), "Challenger R/T" script on the '70 Challenger (`gauntlet5`) and a new bonnet emblem; its steering wheel stays as in 1.9, and now also shows the Dodge shield from a distance. The two tuning bonnets of the Viper use the game's own model again.
+- Toyota: oval emblem on the RAV4 (`allander`), Camry (`feroci`), Corolla (`futo`) and Sienna (`vivanite`); new RAV4, CAMRY, V6 and SIENNA badges; COROLLA in the grille of the AE86, where the old name showed behind TOYOTA.
+- Cadillac Escalade (`cavalcade3`) and CTS-V (`vstr`): full colour crest, V badge on the doors of the Escalade, Cadillac script on the CTS-V.
+- Corvette C7 (`coquette`): new flags front and rear, slim CORVETTE lettering, new sill plates.
+- Buick (`willard`): shields in red, white and blue, LaCrosse badge on the boot instead of REGAL.
+- Ford: F-100 badge and V8 (`slamvan`), SUPER DUTY on the bonnet, doors and dashboard of the monster truck (`marshall`), whose steering wheel stays as in 1.9.
+- Lexus RC F (`vectre`): Lexus emblem without the round plate, front, rear and on the steering wheel; RC with the F badge on the boot. The F badges on the wings stay as in 1.9.
+- Tesla Model S (`raiden`): larger T front and rear; the badge on the wings stays as in 1.9. Ducati Scrambler (`esskey`): DUCATI on the tank, seat as in 1.9.
+
+New real badges, these vehicles still had the game's:
+- Jeep CJ-8 Scrambler (`crawler`), Mitsubishi (`mule`, `iota`), Chevrolet rental bus (`rentalbus`), Lenco BearCat (`riot`), Fleetwood Southwind (`moocher`) and Bounder (`trotter`, steering wheel).
+- The mobility scooter (`mobilityscooter`) reads the same picture as the `iota`, so it now says Mitsubishi too.
+
+Single badges changed, the rest of the car is as in 1.9:
+- F12berlinetta (`carbonizzare`): front badges and steering wheel.
+- 911 (`comet7`): PORSCHE letters on the rear stand out slightly.
+- '64 Corvette (`coquette2`): bonnet emblem with the V between the flags.
+- M2 (`cypher`), M6 (`zion2`): M badge with the three stripes on the boot (on the M6 also pressed into the sill).
+- Skyline GT-R (`elegy`): S emblem on the bonnet, red and white GT-R badge on the boot, no round Nissan badge in its middle.
+- G35 (`fr36`): front emblem without the ring.
+- Durango (`gresleyxt`): DODGE and DURANGO letters on the rear.
+- '95 Impala SS (`impaler5`): leaping impala on the rear.
+- '96 Diablo (`infernus2`): red Diablo badge on the rear.
+- Avalon (`intruder`), '84 Hilux (`rebel`): oval Toyota emblem (front and rear, front).
+- X5 (`reblagts`): "X5 M competition" instead of M50i and X5.
+- Bronco (`riata`): FORD pressed into the tailgate, in body colour.
+- F-250 (`sandkingxt`, `sandking_4dr`): SUPER DUTY on the front edge of the bonnet.
+- E 63 S (`schafter3`): E 63 and AMG badges on the rear.
+- Sprinter (`spritz`): rear star and lettering.
+- IS 300 (`sultan`): Lexus emblem without the ring, front and rear.
+
+Names, in the 13 languages (the short form of some names has no label in a few of them, mostly Italian and Russian, and was left alone there):
+- New: '82 CJ-8 Scrambler, Canter (`mule`), BearCat, '83 Southwind, '95 Bounder. `feroci` is now the '98 Camry, as its badge says (it was the '96 Aristo), and `willard` is the LaCrosse (it was the Regal).
+- Still open: the game puts the brand in front of some names, and the labels Fleetwood and Lenco do not exist in it. So the Southwind and the Bounder can still show Buick, and the BearCat Brute.
+
+Also in this version, fixes made since 1.9:
+- No more black plate on the front and back of the F-150 Raptor (`caracara4x4`), the F-250 (`sandkingxt`) and the Jeep pickups: FORD letters in the grille instead.
+- Old game names that could still be read from far away are gone on about 20 vehicles: RAM on the Ram 1500 and 3500, FORD and SUPER DUTY on the monster truck, BRONCO, TOYOTA and TUNDRA, the Econoline, the Sienna, the Impala SS and more.
+- Small defects of the medium-distance models: chrome showing through the Peterbilt ovals, the outline behind the Audi rings, grey triangles on the F12berlinetta, the last O of BRAVADO on the Grand Caravan, the AMG badge of the E 63 S, and others (74 models).
+- Badge pictures seen from a distance were shifted by one tile on some cars, which showed as a stripe of the wrong picture.
+- 718 Cayman (`growler`): the side stripe and the windscreen banner say PORSCHE, in the same hand as the original. New Chrysler 300C badge.
+- The installer and the loader are the same as in 1.9.
+
 ## 1.9
 - Stanier 55 (`stanier55`, Ford Fairlane): the "Fairlane" script on the trunk is centered over the lock again (it sat about 8 cm to the right), also on the 3 damaged trunks.
 - Sandking XT (`sandkingxt`, Ford F-250): the tailgate F-250 letters are clean. The tailgate strip used one image cell per letter of the old SANDKING XT, which cut our F-250 into shifted slices (dot next to the F, doubled 2, line between 5 and 0).

@@ -1,6 +1,6 @@
 # Vehicles
 
-168 vehicles show their real name. Three Peterbilt trucks (`phantom3`, `rubble`, `mb210`) have the real badges but keep their game name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7.
+173 vehicles show their real name. Three Peterbilt trucks (`phantom3`, `rubble`, `mb210`) have the real badges but keep their game name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7, **2.0** the 7 added or renamed in 1.10.
 
 ## -
 
@@ -50,7 +50,7 @@
 | Real name | Game model |
 |---|---|
 | '90 Reatta **New** | `lasso` |
-| Regal **New** | `willard` |
+| LaCrosse **New** **2.0** | `willard` |
 | '65 Riviera **New** | `buccaneer` |
 | '92 Skylark **New** | `grouse` |
 
@@ -143,6 +143,13 @@
 | '95 F512 M | `cheetah2` |
 | SF90 Stradale | `italirsx` |
 
+## Fleetwood
+
+| Real name | Game model |
+|---|---|
+| '83 Southwind **2.0** | `moocher` |
+| '95 Bounder **2.0** | `trotter` |
+
 ## Ford
 
 | Real name | Game model |
@@ -228,6 +235,7 @@
 |---|---|
 | Gladiator **New** | `kamacho` |
 | Wrangler **New** | `mesa` |
+| '82 CJ-8 Scrambler **2.0** | `crawler` |
 
 ## Kellison
 
@@ -249,6 +257,12 @@
 | '96 Diablo | `infernus2` |
 | Huracán | `tempesta` |
 | Urus | `toros` |
+
+## Lenco
+
+| Real name | Game model |
+|---|---|
+| BearCat **2.0** | `riot` |
 
 ## Lexus
 
@@ -300,6 +314,7 @@
 |---|---|
 | Eclipse **New** | `penumbra` |
 | '97 Eclipse GSX **New** | `penumbraff` |
+| Canter **2.0** | `mule` |
 
 ## Nissan
 
@@ -366,7 +381,7 @@
 
 | Real name | Game model |
 |---|---|
-| '96 Aristo | `feroci` |
+| '98 Camry **2.0** | `feroci` |
 | Avalon | `intruder` |
 | Camry | `asterope2` |
 | '85 Corolla AE86 | `futo` |

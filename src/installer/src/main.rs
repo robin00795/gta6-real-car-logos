@@ -639,7 +639,7 @@ fn run(args: Vec<String>) -> Result<()> {
 }
 
 fn main() {
-    println!("Vrais logos pour les voitures / Real car logos - {}\n", env!("CARGO_PKG_VERSION").trim_end_matches(".0"));
+    println!("Vrais logos pour les voitures / Real car logos - {}\n", "2.0");
     if let Err(e) = run(std::env::args().skip(1).collect()) {
         println!("\nERREUR / ERROR: {e:#}");
         std::process::exit(1);

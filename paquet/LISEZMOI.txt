@@ -1,10 +1,10 @@
-VRAIS LOGOS POUR LES VOITURES - version 1.7
+VRAIS LOGOS POUR LES VOITURES - version 2.0
 (English below)
 
 Remplace les logos fictifs des voitures du jeu par ceux des marques reelles
 (Vapid -> Ford, Declasse -> Chevrolet, Pfister -> Porsche, Pegassi -> Lamborghini, Albany -> Cadillac...).
 Les voitures de la circulation les portent aussi.
-Les 168 vehicules concernes affichent leur vrai nom (Lamborghini Aventador, Ford Mustang GT...),
+Les 173 vehicules concernes affichent leur vrai nom (Lamborghini Aventador, Ford Mustang GT...),
 dans les 13 langues du jeu.
 
 IL TE FAUT
@@ -32,7 +32,7 @@ BON A SAVOIR
 - Un autre mod carswap qui change les memes voitures peut entrer en conflit. L'installeur previent.
 - Windows peut afficher un avertissement, car le programme n'est pas signe.
 - Certaines toles accidentees reprennent l'ancien logo apres un choc.
-- A part les trois camions Peterbilt, les camions et camping-cars ne sont pas encore faits.
+- La plupart des camions et camping-cars ne sont pas encore faits (faits : les trois Peterbilt, le Mitsubishi Canter, les Fleetwood Southwind et Bounder, le Lenco BearCat).
 - VIctory Suspect garde un cache des fichiers du jeu (le dossier dstorage de son dossier de cache, indique dans
   cache-folder.txt a cote du lanceur). Apres une installation ou une mise a jour, ferme le jeu et vide ce
   dossier dstorage, sinon d'anciens logos peuvent revenir de loin et des pieces de certaines voitures disparaitre.
@@ -43,10 +43,10 @@ BON A SAVOIR
 
 ------------------------------------------------------------------------------------------------
 
-REAL CAR LOGOS - version 1.7
+REAL CAR LOGOS - version 2.0
 
 Replaces the game's made-up car badges with those of the real brands. Traffic cars wear them too.
-The 168 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13
+The 173 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13
 game languages.
 
 YOU NEED
@@ -74,7 +74,7 @@ GOOD TO KNOW
 - Another carswap mod changing the same cars may conflict. The installer warns you.
 - Windows may show a warning, because the program is not signed.
 - Some damaged panels go back to the old badge after a crash.
-- Apart from the three Peterbilt trucks, trucks and motorhomes are not done yet.
+- Most trucks and motorhomes are not done yet (done: the three Peterbilt trucks, the Mitsubishi Canter, the Fleetwood Southwind and Bounder, the Lenco BearCat).
 - VIctory Suspect keeps a cache of the game files (the dstorage folder of its cache folder, named in cache-folder.txt next to the launcher). After installing or updating, close the game and empty that dstorage folder, or old badges can show from afar and parts of some cars can vanish.
 - A few cars still have an old model name somewhere.
 - Dialogue, mission texts and descriptions keep the original names.

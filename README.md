@@ -2,7 +2,7 @@
 
 ## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
 
-Take `Vrais-Logos-Voitures-1.9.zip`. The green "Code" button only gives the source code, which does not install.
+Take `Vrais-Logos-Voitures-2.0.zip`. The green "Code" button only gives the source code, which does not install.
 
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
@@ -16,7 +16,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 - Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes, Cadillac, Rolls-Royce and more. Traffic cars wear them too.
 - Real badges on 148 steering wheels, and real names or logos on wheels, brake calipers, seats and moulded texts.
 - Motorbikes and quads too: Ducati, BMW, Honda, Yamaha, KTM, Suzuki, Harley-Davidson, Vespa and Can-Am, on every livery.
-- 168 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
+- 173 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
 
 ## Screenshots
@@ -27,6 +27,12 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 | ![Harley-Davidson tank badge](docs/images/harley-davidson-tank.jpg) | ![Chrysler 300C](docs/images/chrysler-300c-rear.jpg) |
 | ![Mercedes-AMG](docs/images/mercedes-amg-rear.jpg) | ![Range Rover Sport](docs/images/range-rover-sport-rear.jpg) |
 | ![Chrysler 300C steering wheel](docs/images/chrysler-300c-steering-wheel.jpg) | |
+
+## What's new in 2.0
+
+Badges redone with a tester's help: Ram, Ford Raptor, F-250 and monster truck, Toyota Hilux and Sienna, Dodge Durango, Impala SS, BMW M2 and M6, Mercedes-AMG E 63 S, and more (see the [changelog](CHANGELOG.md)). Before and after:
+
+![Comparison of the badges changed in 2.0](docs/comparaison-2.0.jpg)
 
 ## You need
 
@@ -50,7 +56,7 @@ To remove the mod, run `Desinstaller.bat`.
 ## Known limits
 
 - Some damaged panels go back to the old badge after a crash.
-- Apart from the three Peterbilt trucks, trucks and motorhomes are not done yet.
+- Most trucks and motorhomes are not done yet (done: the three Peterbilt trucks, the Mitsubishi Canter, the Fleetwood Southwind and Bounder, the Lenco BearCat).
 - VIctory Suspect keeps a cache of the game files (the `dstorage` folder of its cache folder, named in `cache-folder.txt` next to the launcher). After installing or updating, close the game and empty that `dstorage` folder, or old badges can show from afar and parts of some cars can vanish.
 - A few cars still have an old model name somewhere.
 - Seen from far away, a car may keep the old, very simplified text.
@@ -81,7 +87,9 @@ Names and logos belong to their owners.
 ## Version française
 
 Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
-149 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+173 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+
+Nouveautés de la 2.0 : badges refaits avec l'aide d'un testeur, voir la [fiche avant/après](docs/comparaison-2.0.jpg).
 
 1. Télécharge le zip dans la [page Releases](https://github.com/robin00795/gta6-real-car-logos/releases/latest) (pas le bouton vert « Code »).
 2. Ferme le jeu et son lanceur.
