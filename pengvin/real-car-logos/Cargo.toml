@@ -1,0 +1,37 @@
+[package]
+name = "real-car-logos"
+version = "1.9.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+# The patches are checked by SHA-256 and hold zlib streams made here: Cargo.lock keeps flate2 and
+# miniz_oxide at the versions of src/installer/Cargo.lock. Another version may compress differently.
+[dependencies]
+pengvin-mod = { path = "third_party/pengvin-mod" }
+anyhow = "1"
+flate2 = "1"
+memmap2 = "0.9.12"
+serde_json = "1"
+
+[build-dependencies]
+patch-builder = { path = "crates/patch-builder" }
+anyhow = "1"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+
+[dev-dependencies]
+patch-builder = { path = "crates/patch-builder" }
+vicerpf-core = { path = "../../src/vicerpf-core" }
+
+[profile.release]
+opt-level = 3
+strip = true
+
+# The build script makes 3 GB of patches: too slow without this.
+[profile.release.build-override]
+opt-level = 3
+
+[workspace]

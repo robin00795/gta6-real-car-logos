@@ -59,6 +59,10 @@ To update from an older version, do the same: the installer replaces it.
 
 To remove the mod, run `Desinstaller.bat`.
 
+### On Linux, with PengVIn
+
+PengVIn does not load `.dll` mods. It has its own version of this mod, in [`pengvin/real-car-logos`](pengvin/real-car-logos/README.md), with the same logos and names.
+
 ## Known limits
 
 - Some damaged panels go back to the old badge after a crash.
@@ -79,6 +83,7 @@ To remove the mod, run `Desinstaller.bat`.
 | `src/loader` | `carswap.dll`, which gives the game the changed parts in memory |
 | `src/installer` | the installer and uninstaller (Rust) |
 | `src/vicerpf-core` | archive reading, modified from [vicerpf](https://github.com/0x000NULL/vicerpf) (MIT) |
+| `pengvin/real-car-logos` | the version for PengVIn, on Linux (Rust) |
 | `paquet` | the texts and scripts shipped in the zip |
 
 Run `build.cmd` in `src/loader` or `src/installer` to build them. The badge data (`logos.pak`) is only in the release zip.
