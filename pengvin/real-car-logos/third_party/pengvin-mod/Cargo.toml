@@ -1,0 +1,9 @@
+# Copy of PengVIn's crates/pengvin-mod (0.3.1, commit e2af3af), with a manifest that stands alone.
+[package]
+name = "pengvin-mod"
+description = "Native mod ABI for PengVIn"
+version = "0.3.1"
+edition = "2024"
+rust-version = "1.98"
+license = "GPL-3.0-or-later"
+publish = false

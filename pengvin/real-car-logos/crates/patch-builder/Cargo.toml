@@ -1,0 +1,14 @@
+[package]
+name = "patch-builder"
+version = "1.9.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+vicerpf-core = { path = "../../../../src/vicerpf-core" }
+anyhow = "1"
+flate2 = "1"
+libc = "0.2"
+serde_json = "1"
+sha2 = "0.10.9"

@@ -1,0 +1,7 @@
+name = "Real Car Logos"
+version = "1.9.0"
+author = "robin00795"
+description = "Real brand badges on the cars and motorbikes, and real vehicle names. Installing may take several minutes: it makes the logos from your own game (330 MB download, 3 GB on disk)."
+abi = "1.6"
+library = "libreal_car_logos.so"
+enabled = false
