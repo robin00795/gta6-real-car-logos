@@ -32,7 +32,13 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 Badges redone with a tester's help: Ram, Ford Raptor, F-250 and monster truck, Toyota Hilux and Sienna, Dodge Durango, Impala SS, BMW M2 and M6, Mercedes-AMG E 63 S, and more (see the [changelog](CHANGELOG.md)). Before and after:
 
-![Comparison of the badges changed in 2.0](docs/comparaison-2.0.jpg)
+Pictures by the tester. They show the tester's proposal; in 2.0 a few parts stay as in 1.9 (the changelog names them).
+
+![Whole cars redone (1)](docs/comparaison-2.0/1-whole-cars.jpg)
+![Whole cars redone (2)](docs/comparaison-2.0/2-whole-cars.jpg)
+![Single badges (1)](docs/comparaison-2.0/3-single-badges.jpg)
+![Single badges (2)](docs/comparaison-2.0/4-single-badges.jpg)
+![1964 Corvette](docs/comparaison-2.0/5-corvette-64.jpg)
 
 ## You need
 
@@ -89,7 +95,7 @@ Names and logos belong to their owners.
 Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
 173 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
 
-Nouveautés de la 2.0 : badges refaits avec l'aide d'un testeur, voir la [fiche avant/après](docs/comparaison-2.0.jpg).
+Nouveautés de la 2.0 : badges refaits avec l'aide d'un testeur, voir les [planches avant/après](docs/comparaison-2.0/).
 
 1. Télécharge le zip dans la [page Releases](https://github.com/robin00795/gta6-real-car-logos/releases/latest) (pas le bouton vert « Code »).
 2. Ferme le jeu et son lanceur.

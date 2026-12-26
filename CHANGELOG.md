@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2.0
-This version was called 1.10 during testing. The comparison sheet `docs/comparaison-2.0.jpg` shows the badges that changed.
+This version was called 1.10 during testing. Before and after pictures by the tester: `docs/comparaison-2.0/`.
 Most badges below were redone by a tester, thank you. Everything not named here is unchanged from 1.9.
 
 Badges redone, whole car:
