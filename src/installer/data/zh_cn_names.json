@@ -1,0 +1,4206 @@
+{
+  "idb_vehicle": [
+    {
+      "idx": 2,
+      "orig": "史塔尼亚G2出租车",
+      "en": "Crown Victoria Taxi",
+      "zh": "维多利亚皇冠出租车"
+    },
+    {
+      "idx": 4,
+      "orig": "驳乐",
+      "en": "Transit",
+      "zh": "全顺"
+    },
+    {
+      "idx": 6,
+      "orig": "初代",
+      "en": "Seville",
+      "zh": "赛威"
+    },
+    {
+      "idx": 9,
+      "orig": "'83慕彻",
+      "en": "'83 Southwind",
+      "zh": "'83 南风房车"
+    },
+    {
+      "idx": 20,
+      "orig": "'70利雅塔",
+      "en": "'70 Bronco",
+      "zh": "'70 烈马"
+    },
+    {
+      "idx": 26,
+      "orig": "陆上彗星S2",
+      "en": "911",
+      "zh": "911"
+    },
+    {
+      "idx": 31,
+      "orig": "速达",
+      "en": "Transit",
+      "zh": "全顺"
+    },
+    {
+      "idx": 32,
+      "orig": "SFB 1000",
+      "en": "GSX-R1000",
+      "zh": "GSX-R1000"
+    },
+    {
+      "idx": 37,
+      "orig": "爱硕普GZ",
+      "en": "Camry",
+      "zh": "凯美瑞"
+    },
+    {
+      "idx": 38,
+      "orig": "蚜虫",
+      "en": "Monkey",
+      "zh": "小猴子"
+    },
+    {
+      "idx": 39,
+      "orig": "阿尔维诺V1",
+      "en": "Panigale V2",
+      "zh": "Panigale V2"
+    },
+    {
+      "idx": 40,
+      "orig": "'99农耕机",
+      "en": "'99 7810",
+      "zh": "'99 7810"
+    },
+    {
+      "idx": 41,
+      "orig": "'20刺刑官",
+      "en": "'20 Malibu",
+      "zh": "'20 迈锐宝"
+    },
+    {
+      "idx": 45,
+      "orig": "塞弗",
+      "en": "M2",
+      "zh": "M2"
+    },
+    {
+      "idx": 46,
+      "orig": "'98小驴",
+      "en": "'98 Express",
+      "zh": "'98 Express"
+    },
+    {
+      "idx": 54,
+      "orig": "矮牛",
+      "en": "Taurus",
+      "zh": "金牛座"
+    },
+    {
+      "idx": 55,
+      "orig": "'70劲牛",
+      "en": "'70 Ranchero",
+      "zh": "'70 牧场主"
+    },
+    {
+      "idx": 59,
+      "orig": "史塔尼亚G2",
+      "en": "Crown Victoria",
+      "zh": "维多利亚皇冠"
+    },
+    {
+      "idx": 61,
+      "orig": "'64曼巴GT",
+      "en": "'64 Cobra",
+      "zh": "'64 眼镜蛇"
+    },
+    {
+      "idx": 67,
+      "orig": "'98史塔尼亚",
+      "en": "'98 Crown Victoria",
+      "zh": "'98 维多利亚皇冠"
+    },
+    {
+      "idx": 68,
+      "orig": "劲速",
+      "en": "E-350",
+      "zh": "E-350"
+    },
+    {
+      "idx": 74,
+      "orig": "'19猛牛",
+      "en": "'19 Charger Hellcat",
+      "zh": "'19 战马地狱猫"
+    },
+    {
+      "idx": 76,
+      "orig": "韦柯特",
+      "en": "RC F",
+      "zh": "RC F"
+    },
+    {
+      "idx": 77,
+      "orig": "FR36",
+      "en": "G35",
+      "zh": "G35"
+    },
+    {
+      "idx": 80,
+      "orig": "警用史塔尼亚G2",
+      "en": "Police Crown Victoria",
+      "zh": "警用维多利亚皇冠"
+    },
+    {
+      "idx": 84,
+      "orig": "'98超速",
+      "en": "'98 Aristo",
+      "zh": "'98 Aristo"
+    },
+    {
+      "idx": 86,
+      "orig": "安尼姆斯",
+      "en": "RS 7",
+      "zh": "RS 7"
+    },
+    {
+      "idx": 91,
+      "orig": "桑切斯",
+      "en": "YZ450F",
+      "zh": "YZ450F"
+    },
+    {
+      "idx": 92,
+      "orig": "吉伯力",
+      "en": "Cullinan",
+      "zh": "库里南"
+    },
+    {
+      "idx": 93,
+      "orig": "'95恶人",
+      "en": "'95 Patrol",
+      "zh": "'95 途乐"
+    },
+    {
+      "idx": 95,
+      "orig": "'72恩斗罗",
+      "en": "'72 XL350",
+      "zh": "'72 XL350"
+    },
+    {
+      "idx": 96,
+      "orig": "'55山猫500",
+      "en": "'55 3100",
+      "zh": "'55 3100"
+    },
+    {
+      "idx": 99,
+      "orig": "瞬息",
+      "en": "LaCrosse",
+      "zh": "君越"
+    },
+    {
+      "idx": 104,
+      "orig": "雷电",
+      "en": "Model S",
+      "zh": "Model S"
+    },
+    {
+      "idx": 110,
+      "orig": "'65公路霸者",
+      "en": "'65 Mustang",
+      "zh": "'65 野马"
+    },
+    {
+      "idx": 112,
+      "orig": "莽汉",
+      "en": "Stratus",
+      "zh": "层云"
+    },
+    {
+      "idx": 123,
+      "orig": "'85卫士",
+      "en": "'85 3 Series",
+      "zh": "'85 3系"
+    },
+    {
+      "idx": 127,
+      "orig": "维鲁斯救生版",
+      "en": "Lifeguard FourTrax",
+      "zh": "FourTrax 救生版"
+    },
+    {
+      "idx": 129,
+      "orig": "追捕者XL",
+      "en": "Navigator",
+      "zh": "领航员"
+    },
+    {
+      "idx": 133,
+      "orig": "行者ST-D",
+      "en": "Range Rover",
+      "zh": "揽胜"
+    },
+    {
+      "idx": 134,
+      "orig": "活力够ZX",
+      "en": "Camaro SS Convertible",
+      "zh": "科迈罗 SS 敞篷版"
+    },
+    {
+      "idx": 138,
+      "orig": "君主107",
+      "en": "Road King",
+      "zh": "路王"
+    },
+    {
+      "idx": 139,
+      "orig": "'56大满贯皮卡",
+      "en": "'56 F-100",
+      "zh": "'56 F-100"
+    },
+    {
+      "idx": 141,
+      "orig": "岚山皮卡",
+      "en": "Explorer Sport Trac",
+      "zh": "探险者 Sport Trac"
+    },
+    {
+      "idx": 142,
+      "orig": "警用矮牛",
+      "en": "Police Taurus",
+      "zh": "警用金牛座"
+    },
+    {
+      "idx": 143,
+      "orig": "卡马乔",
+      "en": "Gladiator",
+      "zh": "角斗士"
+    },
+    {
+      "idx": 144,
+      "orig": "'95刺刑官SZ",
+      "en": "'95 Impala SS",
+      "zh": "'95 黑斑羚 SS"
+    },
+    {
+      "idx": 147,
+      "orig": "公路霸者GT",
+      "en": "Mustang GT 5.0",
+      "zh": "野马 GT 5.0"
+    },
+    {
+      "idx": 152,
+      "orig": "莎夫特S",
+      "en": "E 63",
+      "zh": "E 63"
+    },
+    {
+      "idx": 156,
+      "orig": "'72斗牛士",
+      "en": "'72 El Camino",
+      "zh": "'72 埃尔卡米诺"
+    },
+    {
+      "idx": 161,
+      "orig": "APOC",
+      "en": "M6",
+      "zh": "M6"
+    },
+    {
+      "idx": 167,
+      "orig": "霓虹",
+      "en": "Taycan",
+      "zh": "Taycan"
+    },
+    {
+      "idx": 168,
+      "orig": "狂热",
+      "en": "Battista",
+      "zh": "巴蒂斯塔"
+    },
+    {
+      "idx": 175,
+      "orig": "入侵者",
+      "en": "Q45",
+      "zh": "Q45"
+    },
+    {
+      "idx": 176,
+      "orig": "FCR 1000",
+      "en": "R nineT Racer",
+      "zh": "R nineT Racer"
+    },
+    {
+      "idx": 177,
+      "orig": "艳妇",
+      "en": "Corvette C7",
+      "zh": "科尔维特 C7"
+    },
+    {
+      "idx": 182,
+      "orig": "'84叛逆男女",
+      "en": "'84 Hilux",
+      "zh": "'84 海拉克斯"
+    },
+    {
+      "idx": 184,
+      "orig": "'20马绍尔",
+      "en": "Monster Truck",
+      "zh": "怪物卡车"
+    },
+    {
+      "idx": 186,
+      "orig": "格蕾塔",
+      "en": "Jetta",
+      "zh": "捷达"
+    },
+    {
+      "idx": 188,
+      "orig": "野牛3800",
+      "en": "Ram 3500",
+      "zh": "公羊 3500"
+    },
+    {
+      "idx": 192,
+      "orig": "翻斗车",
+      "en": "Kodiak",
+      "zh": "科迪亚克"
+    },
+    {
+      "idx": 193,
+      "orig": "王者",
+      "en": "IS 300",
+      "zh": "IS 300"
+    },
+    {
+      "idx": 194,
+      "orig": "'55史塔尼亚",
+      "en": "'55 Fairlane",
+      "zh": "'55 菲尔兰"
+    },
+    {
+      "idx": 201,
+      "orig": "'95野牛",
+      "en": "'95 Ram",
+      "zh": "'95 公羊"
+    },
+    {
+      "idx": 210,
+      "orig": "'78安旅者",
+      "en": "'78 Pace Arrow",
+      "zh": "'78 Pace Arrow 房车"
+    },
+    {
+      "idx": 215,
+      "orig": "女妖",
+      "en": "Viper SRT",
+      "zh": "蝰蛇 SRT"
+    },
+    {
+      "idx": 222,
+      "orig": "莎夫特V12",
+      "en": "E 63 S",
+      "zh": "E 63 S"
+    },
+    {
+      "idx": 224,
+      "orig": "砂通天",
+      "en": "359",
+      "zh": "359"
+    },
+    {
+      "idx": 225,
+      "orig": "利雅塔",
+      "en": "Bronco",
+      "zh": "烈马"
+    },
+    {
+      "idx": 226,
+      "orig": "追索者",
+      "en": "F-150",
+      "zh": "F-150"
+    },
+    {
+      "idx": 227,
+      "orig": "小蜘蛛",
+      "en": "Primavera",
+      "zh": "春天"
+    },
+    {
+      "idx": 234,
+      "orig": "斯国一",
+      "en": "Civic Type R",
+      "zh": "思域 Type R"
+    },
+    {
+      "idx": 243,
+      "orig": "致远",
+      "en": "RAV4",
+      "zh": "RAV4"
+    },
+    {
+      "idx": 246,
+      "orig": "小牛",
+      "en": "Aventador",
+      "zh": "Aventador"
+    },
+    {
+      "idx": 248,
+      "orig": "'70追索者",
+      "en": "'70 F-100",
+      "zh": "'70 F-100"
+    },
+    {
+      "idx": 251,
+      "orig": "'82攀登者",
+      "en": "'82 CJ-8 Scrambler",
+      "zh": "'82 CJ-8 攀登者"
+    },
+    {
+      "idx": 257,
+      "orig": "帕拉贡",
+      "en": "Continental GT",
+      "zh": "欧陆 GT"
+    },
+    {
+      "idx": 269,
+      "orig": "'03双T",
+      "en": "CBR600RR",
+      "zh": "CBR600RR"
+    },
+    {
+      "idx": 270,
+      "orig": "剑鱼'00",
+      "en": "Durango",
+      "zh": "杜兰戈"
+    },
+    {
+      "idx": 274,
+      "orig": "'85旅行家",
+      "en": "'85 CRX",
+      "zh": "'85 CRX"
+    },
+    {
+      "idx": 282,
+      "orig": "警用防暴车",
+      "en": "BearCat",
+      "zh": "熊狸防暴车"
+    },
+    {
+      "idx": 288,
+      "orig": "艳妇D10",
+      "en": "Corvette C8",
+      "zh": "科尔维特 C8"
+    },
+    {
+      "idx": 295,
+      "orig": "MB2-10",
+      "en": "537",
+      "zh": "537"
+    },
+    {
+      "idx": 301,
+      "orig": "'82灭世暴徒",
+      "en": "'82 Firebird",
+      "zh": "'82 火鸟"
+    },
+    {
+      "idx": 303,
+      "orig": "'81魅影改装版",
+      "en": "'81 359",
+      "zh": "'81 359"
+    },
+    {
+      "idx": 307,
+      "orig": "'85福多",
+      "en": "'85 Corolla AE86",
+      "zh": "'85 卡罗拉 AE86"
+    },
+    {
+      "idx": 308,
+      "orig": "8F尾随者",
+      "en": "S5 Coupe",
+      "zh": "S5 轿跑"
+    },
+    {
+      "idx": 309,
+      "orig": "卡拉卡拉四驱车",
+      "en": "F-150 Raptor",
+      "zh": "F-150 猛禽"
+    },
+    {
+      "idx": 314,
+      "orig": "情欲猎手XT",
+      "en": "Durango SRT 392",
+      "zh": "杜兰戈 SRT 392"
+    },
+    {
+      "idx": 320,
+      "orig": "特拉克斯",
+      "en": "Divo",
+      "zh": "Divo"
+    },
+    {
+      "idx": 325,
+      "orig": "嚎叫者",
+      "en": "718 Cayman",
+      "zh": "718 Cayman"
+    },
+    {
+      "idx": 326,
+      "orig": "'90挽歌",
+      "en": "'90 Skyline GT-R",
+      "zh": "'90 Skyline GT-R"
+    },
+    {
+      "idx": 327,
+      "orig": "'72高潮",
+      "en": "'72 XR750",
+      "zh": "'72 XR750"
+    },
+    {
+      "idx": 330,
+      "orig": "野牛1800",
+      "en": "Ram 1500",
+      "zh": "公羊 1500"
+    },
+    {
+      "idx": 331,
+      "orig": "佐路索",
+      "en": "Zerouno",
+      "zh": "Zerouno"
+    },
+    {
+      "idx": 333,
+      "orig": "'74瓦魔狮",
+      "en": "'74 Nova",
+      "zh": "'74 诺瓦"
+    },
+    {
+      "idx": 334,
+      "orig": "警用君主107",
+      "en": "Police Road King",
+      "zh": "警用路王"
+    },
+    {
+      "idx": 337,
+      "orig": "PMP 700",
+      "en": "300C",
+      "zh": "300C"
+    },
+    {
+      "idx": 338,
+      "orig": "半影使者",
+      "en": "Eclipse",
+      "zh": "日蚀"
+    },
+    {
+      "idx": 341,
+      "orig": "'32赫斯勒",
+      "en": "'32 Model B",
+      "zh": "'32 Model B"
+    },
+    {
+      "idx": 349,
+      "orig": "'97半影使者FF",
+      "en": "'97 Eclipse GSX",
+      "zh": "'97 日蚀 GSX"
+    },
+    {
+      "idx": 351,
+      "orig": "'77明日之星",
+      "en": "'77 Eldorado",
+      "zh": "'77 埃尔多拉多"
+    },
+    {
+      "idx": 352,
+      "orig": "雷克卓",
+      "en": "Streetfighter",
+      "zh": "街霸"
+    },
+    {
+      "idx": 355,
+      "orig": "艾梅鲁斯",
+      "en": "Senna",
+      "zh": "塞纳"
+    },
+    {
+      "idx": 359,
+      "orig": "'65风流海盗",
+      "en": "'65 Riviera",
+      "zh": "'65 里维埃拉"
+    },
+    {
+      "idx": 360,
+      "orig": "警用爆轰",
+      "en": "Police Outlander",
+      "zh": "警用开拓者"
+    },
+    {
+      "idx": 362,
+      "orig": "'85林地",
+      "en": "'85 Town & Country",
+      "zh": "'85 大捷龙"
+    },
+    {
+      "idx": 368,
+      "orig": "'80刺刑官",
+      "en": "'80 Impala",
+      "zh": "'80 黑斑羚"
+    },
+    {
+      "idx": 369,
+      "orig": "爱时吉",
+      "en": "Scrambler",
+      "zh": "自游"
+    },
+    {
+      "idx": 371,
+      "orig": "救护车",
+      "en": "Ambulance",
+      "zh": "救护车"
+    },
+    {
+      "idx": 373,
+      "orig": "V-STR",
+      "en": "CTS-V",
+      "zh": "CTS-V"
+    },
+    {
+      "idx": 377,
+      "orig": "澜波",
+      "en": "E-350 Van",
+      "zh": "E-350 厢型车"
+    },
+    {
+      "idx": 379,
+      "orig": "扼喉",
+      "en": "XE SV Project 8",
+      "zh": "XE SV Project 8"
+    },
+    {
+      "idx": 381,
+      "orig": "农夫",
+      "en": "Suburban",
+      "zh": "萨博班"
+    },
+    {
+      "idx": 382,
+      "orig": "碳纤RS",
+      "en": "1199 Panigale",
+      "zh": "1199 Panigale"
+    },
+    {
+      "idx": 384,
+      "orig": "'84山猫XL",
+      "en": "'84 Silverado",
+      "zh": "'84 索罗德"
+    },
+    {
+      "idx": 385,
+      "orig": "'67约塞米蒂",
+      "en": "'67 C10",
+      "zh": "'67 C10"
+    },
+    {
+      "idx": 391,
+      "orig": "'78郁金M-100",
+      "en": "'78 Malibu",
+      "zh": "'78 迈锐宝"
+    },
+    {
+      "idx": 395,
+      "orig": "猛骡",
+      "en": "Canter",
+      "zh": "坚达"
+    },
+    {
+      "idx": 400,
+      "orig": "鞭尸者",
+      "en": "Street Bob",
+      "zh": "街霸"
+    },
+    {
+      "idx": 401,
+      "orig": "组装车",
+      "en": "J4",
+      "zh": "J4"
+    },
+    {
+      "idx": 403,
+      "orig": "大脚霸王XT",
+      "en": "F-250",
+      "zh": "F-250"
+    },
+    {
+      "idx": 412,
+      "orig": "瑞巴GTS",
+      "en": "X5",
+      "zh": "X5"
+    },
+    {
+      "idx": 415,
+      "orig": "守护者TX2",
+      "en": "F-550",
+      "zh": "F-550"
+    },
+    {
+      "idx": 418,
+      "orig": "争夺者",
+      "en": "Tundra",
+      "zh": "坦途"
+    },
+    {
+      "idx": 419,
+      "orig": "XLS",
+      "en": "GLS",
+      "zh": "GLS"
+    },
+    {
+      "idx": 420,
+      "orig": "'81瓦尔顿",
+      "en": "'81 S-10",
+      "zh": "'81 S-10"
+    },
+    {
+      "idx": 423,
+      "orig": "岚山XL",
+      "en": "Explorer XLT",
+      "zh": "探险者 XLT"
+    },
+    {
+      "idx": 428,
+      "orig": "夜刃",
+      "en": "Night Rod",
+      "zh": "夜路德"
+    },
+    {
+      "idx": 431,
+      "orig": "野牛",
+      "en": "Ram",
+      "zh": "公羊"
+    },
+    {
+      "idx": 433,
+      "orig": "'72郁金",
+      "en": "'72 Chevelle",
+      "zh": "'72 谢维尔"
+    },
+    {
+      "idx": 434,
+      "orig": "风暴",
+      "en": "Huracán",
+      "zh": "Huracán"
+    },
+    {
+      "idx": 435,
+      "orig": "'86蓝彻",
+      "en": "'86 K10",
+      "zh": "'86 K10"
+    },
+    {
+      "idx": 446,
+      "orig": "义塔力RSX",
+      "en": "SF90 Stradale",
+      "zh": "SF90 Stradale"
+    },
+    {
+      "idx": 448,
+      "orig": "'92松鸡",
+      "en": "'92 Skylark",
+      "zh": "'92 云雀"
+    },
+    {
+      "idx": 453,
+      "orig": "'88陆上彗星",
+      "en": "'88 911",
+      "zh": "'88 911"
+    },
+    {
+      "idx": 454,
+      "orig": "'74游侠",
+      "en": "'74 Econoline",
+      "zh": "'74 Econoline"
+    },
+    {
+      "idx": 455,
+      "orig": "维鲁斯",
+      "en": "FourTrax",
+      "zh": "FourTrax"
+    },
+    {
+      "idx": 456,
+      "orig": "密探S",
+      "en": "S3",
+      "zh": "S3"
+    },
+    {
+      "idx": 460,
+      "orig": "光耀",
+      "en": "Zuma",
+      "zh": "Zuma"
+    },
+    {
+      "idx": 464,
+      "orig": "'72异类",
+      "en": "'72 Javelin",
+      "zh": "'72 标枪"
+    },
+    {
+      "idx": 466,
+      "orig": "街头烈焰",
+      "en": "Raptor 700",
+      "zh": "猛禽 700"
+    },
+    {
+      "idx": 472,
+      "orig": "大脚霸王XL",
+      "en": "F-250 Crew Cab",
+      "zh": "F-250 双排座"
+    },
+    {
+      "idx": 474,
+      "orig": "'90套索",
+      "en": "'90 Reatta",
+      "zh": "'90 里亚塔"
+    },
+    {
+      "idx": 476,
+      "orig": "阿留申",
+      "en": "Expedition",
+      "zh": "征服者"
+    },
+    {
+      "idx": 483,
+      "orig": "'50赫耳墨斯",
+      "en": "'50 Eight",
+      "zh": "'50 Eight"
+    },
+    {
+      "idx": 484,
+      "orig": "'67公路霸者巴吉版",
+      "en": "'67 Mustang Buggy",
+      "zh": "'67 野马巴吉版"
+    },
+    {
+      "idx": 490,
+      "orig": "奔牛",
+      "en": "Urus",
+      "zh": "Urus"
+    },
+    {
+      "idx": 492,
+      "orig": "铁腕地狱火",
+      "en": "Challenger Hellcat",
+      "zh": "挑战者地狱猫"
+    },
+    {
+      "idx": 493,
+      "orig": "'59虚华",
+      "en": "'59 DeVille",
+      "zh": "'59 帝威"
+    },
+    {
+      "idx": 495,
+      "orig": "'95猎豹",
+      "en": "'95 F512 M",
+      "zh": "'95 F512 M"
+    },
+    {
+      "idx": 498,
+      "orig": "史普兹",
+      "en": "Sprinter",
+      "zh": "凌特"
+    },
+    {
+      "idx": 501,
+      "orig": "'85皇霸天",
+      "en": "'85 Fleetwood",
+      "zh": "'85 弗雷特伍德"
+    },
+    {
+      "idx": 502,
+      "orig": "公路霸者",
+      "en": "Mustang GT",
+      "zh": "野马 GT"
+    },
+    {
+      "idx": 508,
+      "orig": "'68种马",
+      "en": "'68 Cutlass 442",
+      "zh": "'68 弯刀 442"
+    },
+    {
+      "idx": 510,
+      "orig": "岚山",
+      "en": "Explorer",
+      "zh": "探险者"
+    },
+    {
+      "idx": 514,
+      "orig": "警用猛牛",
+      "en": "Police Charger",
+      "zh": "警用战马"
+    },
+    {
+      "idx": 516,
+      "orig": "行者",
+      "en": "Range Rover Sport",
+      "zh": "揽胜运动版"
+    },
+    {
+      "idx": 527,
+      "orig": "'73沙丘征服者",
+      "en": "'73 Baja Bug",
+      "zh": "'73 巴哈甲壳虫"
+    },
+    {
+      "idx": 528,
+      "orig": "'93大角星",
+      "en": "'93 Mark VIII",
+      "zh": "'93 Mark VIII"
+    },
+    {
+      "idx": 533,
+      "orig": "迷你厢型出租车",
+      "en": "Grand Caravan Taxi",
+      "zh": "凯领出租车"
+    },
+    {
+      "idx": 534,
+      "orig": "迪布达",
+      "en": "G 63",
+      "zh": "G 63"
+    },
+    {
+      "idx": 535,
+      "orig": "'07猛牛",
+      "en": "'07 Charger",
+      "zh": "'07 战马"
+    },
+    {
+      "idx": 542,
+      "orig": "'64艳妇",
+      "en": "'64 Corvette Sting Ray",
+      "zh": "'64 科尔维特 Sting Ray"
+    },
+    {
+      "idx": 544,
+      "orig": "拓荒者",
+      "en": "HEMTT",
+      "zh": "HEMTT"
+    },
+    {
+      "idx": 548,
+      "orig": "'77不死鸟",
+      "en": "'77 Firebird Trans Am",
+      "zh": "'77 火鸟 Trans Am"
+    },
+    {
+      "idx": 549,
+      "orig": "旅居",
+      "en": "Grand Caravan",
+      "zh": "凯领"
+    },
+    {
+      "idx": 550,
+      "orig": "'96炼狱魔",
+      "en": "'96 Diablo",
+      "zh": "'96 鬼怪"
+    },
+    {
+      "idx": 552,
+      "orig": "骑兵XL",
+      "en": "Escalade",
+      "zh": "凯雷德"
+    },
+    {
+      "idx": 553,
+      "orig": "'95野牛900",
+      "en": "'95 Ram 2500",
+      "zh": "'95 公羊 2500"
+    },
+    {
+      "idx": 558,
+      "orig": "维瓦尼特",
+      "en": "Sienna",
+      "zh": "赛那"
+    },
+    {
+      "idx": 567,
+      "orig": "阿卡尼",
+      "en": "Sonic",
+      "zh": "爱唯欧"
+    },
+    {
+      "idx": 569,
+      "orig": "警用维鲁斯",
+      "en": "Police FourTrax",
+      "zh": "警用 FourTrax"
+    },
+    {
+      "idx": 579,
+      "orig": "约塞米蒂1500",
+      "en": "Silverado 1500",
+      "zh": "索罗德 1500"
+    },
+    {
+      "idx": 583,
+      "orig": "炎魔",
+      "en": "Wrangler",
+      "zh": "牧马人"
+    },
+    {
+      "idx": 589,
+      "orig": "查沃斯XS",
+      "en": "Accord Sport",
+      "zh": "雅阁运动版"
+    },
+    {
+      "idx": 594,
+      "orig": "曼切兹",
+      "en": "500 EXC",
+      "zh": "500 EXC"
+    },
+    {
+      "idx": 595,
+      "orig": "'69铁腕改装版",
+      "en": "'70 Challenger",
+      "zh": "'70 挑战者"
+    },
+    {
+      "idx": 596,
+      "orig": "公路霸者ASP",
+      "en": "Mustang GT SN95",
+      "zh": "野马 GT SN95"
+    },
+    {
+      "idx": 599,
+      "orig": "温莎敞篷版",
+      "en": "Dawn",
+      "zh": "曜影"
+    },
+    {
+      "idx": 603,
+      "orig": "爆轰",
+      "en": "Outlander",
+      "zh": "开拓者"
+    },
+    {
+      "idx": 604,
+      "orig": "'61噬日",
+      "en": "'61 Comet",
+      "zh": "'61 彗星"
+    },
+    {
+      "idx": 606,
+      "orig": "农夫3600LX",
+      "en": "Suburban LTZ",
+      "zh": "萨博班 LTZ"
+    },
+    {
+      "idx": 613,
+      "orig": "'65奇诺",
+      "en": "'65 Continental",
+      "zh": "'65 大陆"
+    },
+    {
+      "idx": 615,
+      "orig": "'95迅走",
+      "en": "'95 Bounder",
+      "zh": "'95 奔德房车"
+    },
+    {
+      "idx": 620,
+      "orig": "'71乐园",
+      "en": "'71 Caprice",
+      "zh": "'71 卡普里斯"
+    },
+    {
+      "idx": 627,
+      "orig": "'67不羁",
+      "en": "'67 Cougar",
+      "zh": "'67 美洲狮"
+    },
+    {
+      "idx": 629,
+      "orig": "警用岚山",
+      "en": "Police Explorer",
+      "zh": "警用探险者"
+    },
+    {
+      "idx": 632,
+      "orig": "汗血宝马",
+      "en": "F12berlinetta",
+      "zh": "F12berlinetta"
+    },
+    {
+      "idx": 639,
+      "orig": "'92爱国者",
+      "en": "'92 H1",
+      "zh": "'92 H1"
+    },
+    {
+      "idx": 643,
+      "orig": "宇航",
+      "en": "Cayenne",
+      "zh": "卡宴"
+    }
+  ],
+  "global": [
+    {
+      "idx": 214,
+      "orig": "雷娜的炎魔",
+      "en": "Raina's Wrangler",
+      "zh": "雷娜的牧马人"
+    },
+    {
+      "idx": 308,
+      "orig": "雷诺兹组装车",
+      "en": "Kellison J4",
+      "zh": "凯利森 J4"
+    },
+    {
+      "idx": 354,
+      "orig": "欧斯洛扼喉",
+      "en": "Jaguar XE SV Project 8",
+      "zh": "捷豹 XE SV Project 8"
+    },
+    {
+      "idx": 433,
+      "orig": "'72赛乐斯特异类",
+      "en": "'72 AMC Javelin",
+      "zh": "'72 AMC 标枪"
+    },
+    {
+      "idx": 476,
+      "orig": "'92巨象爱国者",
+      "en": "'92 Hummer H1",
+      "zh": "'92 悍马 H1"
+    },
+    {
+      "idx": 650,
+      "orig": "怀曼的'67公路霸者巴吉版",
+      "en": "Wyman's '67 Mustang Buggy",
+      "zh": "怀曼的 '67 野马巴吉版"
+    },
+    {
+      "idx": 679,
+      "orig": "亚斯马尼的'74游侠",
+      "en": "Yasmani's '74 Econoline",
+      "zh": "亚斯马尼的 '74 Econoline"
+    },
+    {
+      "idx": 758,
+      "orig": "威皮利雅塔",
+      "en": "Ford Bronco",
+      "zh": "福特烈马"
+    },
+    {
+      "idx": 836,
+      "orig": "'90套索",
+      "en": "'90 Reatta",
+      "zh": "'90 里亚塔"
+    },
+    {
+      "idx": 899,
+      "orig": "雪莉的半影使者",
+      "en": "Shirley's Eclipse",
+      "zh": "雪莉的日蚀"
+    },
+    {
+      "idx": 952,
+      "orig": "'65亚班尼风流海盗",
+      "en": "'65 Buick Riviera",
+      "zh": "'65 别克里维埃拉"
+    },
+    {
+      "idx": 988,
+      "orig": "怀曼的'70追索者",
+      "en": "Wyman's '70 F-100",
+      "zh": "怀曼的 '70 F-100"
+    },
+    {
+      "idx": 1007,
+      "orig": "伊恩的曼切兹",
+      "en": "Ian's 500 EXC",
+      "zh": "伊恩的 500 EXC"
+    },
+    {
+      "idx": 1014,
+      "orig": "'93敦追里大角星",
+      "en": "'93 Lincoln Mark VIII",
+      "zh": "'93 林肯 Mark VIII"
+    },
+    {
+      "idx": 1067,
+      "orig": "'50赫耳墨斯",
+      "en": "'50 Eight",
+      "zh": "'50 Eight"
+    },
+    {
+      "idx": 1069,
+      "orig": "绝品APOC",
+      "en": "BMW M6",
+      "zh": "宝马 M6"
+    },
+    {
+      "idx": 1159,
+      "orig": "非凡艳妇D10",
+      "en": "Chevrolet Corvette C8",
+      "zh": "雪佛兰科尔维特 C8"
+    },
+    {
+      "idx": 1189,
+      "orig": "旋风雷电",
+      "en": "Tesla Model S",
+      "zh": "特斯拉 Model S"
+    },
+    {
+      "idx": 1310,
+      "orig": "贝飞特莎夫特V12",
+      "en": "Mercedes-AMG E 63 S",
+      "zh": "梅赛德斯-AMG E 63 S"
+    },
+    {
+      "idx": 1413,
+      "orig": "陆上彗星S2",
+      "en": "911",
+      "zh": "911"
+    },
+    {
+      "idx": 1478,
+      "orig": "半影使者",
+      "en": "Eclipse",
+      "zh": "日蚀"
+    },
+    {
+      "idx": 1479,
+      "orig": "西部夜刃",
+      "en": "Harley-Davidson Night Rod",
+      "zh": "哈雷戴维森夜路德"
+    },
+    {
+      "idx": 1546,
+      "orig": "威皮澜波",
+      "en": "Ford E-350 Van",
+      "zh": "福特 E-350 厢型车"
+    },
+    {
+      "idx": 1757,
+      "orig": "查沃斯XS",
+      "en": "Accord Sport",
+      "zh": "雅阁运动版"
+    },
+    {
+      "idx": 1931,
+      "orig": "菲斯特嚎叫者",
+      "en": "Porsche 718 Cayman",
+      "zh": "保时捷 718 Cayman"
+    },
+    {
+      "idx": 2042,
+      "orig": "特卢菲",
+      "en": "Bugatti",
+      "zh": "布加迪"
+    },
+    {
+      "idx": 2043,
+      "orig": "'71乐园",
+      "en": "'71 Caprice",
+      "zh": "'71 卡普里斯"
+    },
+    {
+      "idx": 2111,
+      "orig": "帕拉贡",
+      "en": "Continental GT",
+      "zh": "欧陆 GT"
+    },
+    {
+      "idx": 2154,
+      "orig": "嚎叫者",
+      "en": "718 Cayman",
+      "zh": "718 Cayman"
+    },
+    {
+      "idx": 2258,
+      "orig": "'61天狼星噬日",
+      "en": "'61 Mercury Comet",
+      "zh": "'61 水星彗星"
+    },
+    {
+      "idx": 2400,
+      "orig": "农夫",
+      "en": "Suburban",
+      "zh": "萨博班"
+    },
+    {
+      "idx": 2432,
+      "orig": "西部夜刃",
+      "en": "Harley-Davidson Night Rod",
+      "zh": "哈雷戴维森夜路德"
+    },
+    {
+      "idx": 2452,
+      "orig": "德雷奎恩的迪布达",
+      "en": "Dre'Quan's G 63",
+      "zh": "德雷奎恩的 G 63"
+    },
+    {
+      "idx": 2487,
+      "orig": "'95刺刑官SZ",
+      "en": "'95 Impala SS",
+      "zh": "'95 黑斑羚 SS"
+    },
+    {
+      "idx": 2490,
+      "orig": "匹西亚狂热",
+      "en": "Pininfarina Battista",
+      "zh": "宾尼法利纳巴蒂斯塔"
+    },
+    {
+      "idx": 2522,
+      "orig": "非凡",
+      "en": "Chevrolet",
+      "zh": "雪佛兰"
+    },
+    {
+      "idx": 2561,
+      "orig": "阿斯科",
+      "en": "Bentley",
+      "zh": "宾利"
+    },
+    {
+      "idx": 2609,
+      "orig": "绝致农夫3600LX",
+      "en": "Chevrolet Suburban LTZ",
+      "zh": "雪佛兰萨博班 LTZ"
+    },
+    {
+      "idx": 2621,
+      "orig": "剑鱼",
+      "en": "Durango",
+      "zh": "杜兰戈"
+    },
+    {
+      "idx": 2650,
+      "orig": "义塔力RSX",
+      "en": "SF90 Stradale",
+      "zh": "SF90 Stradale"
+    },
+    {
+      "idx": 2686,
+      "orig": "海岬",
+      "en": "AMC",
+      "zh": "AMC"
+    },
+    {
+      "idx": 2814,
+      "orig": "桑切斯",
+      "en": "YZ450F",
+      "zh": "YZ450F"
+    },
+    {
+      "idx": 2836,
+      "orig": "比尔医生的瞬息",
+      "en": "Dr. Bill's LaCrosse",
+      "zh": "比尔医生的君越"
+    },
+    {
+      "idx": 2966,
+      "orig": "特卢菲特拉克斯",
+      "en": "Bugatti Divo",
+      "zh": "布加迪 Divo"
+    },
+    {
+      "idx": 3064,
+      "orig": "'77亚班尼明日之星",
+      "en": "'77 Cadillac Eldorado",
+      "zh": "'77 凯迪拉克埃尔多拉多"
+    },
+    {
+      "idx": 3169,
+      "orig": "'85丁卡旅行家",
+      "en": "'85 Honda CRX",
+      "zh": "'85 本田 CRX"
+    },
+    {
+      "idx": 3244,
+      "orig": "格兰馥玛佐路索",
+      "en": "Italdesign Zerouno",
+      "zh": "Italdesign Zerouno"
+    },
+    {
+      "idx": 3320,
+      "orig": "威拉德瞬息",
+      "en": "Buick LaCrosse",
+      "zh": "别克君越"
+    },
+    {
+      "idx": 3424,
+      "orig": "阿斯科帕拉贡",
+      "en": "Bentley Continental GT",
+      "zh": "宾利欧陆 GT"
+    },
+    {
+      "idx": 3568,
+      "orig": "古罗帝",
+      "en": "Ferrari",
+      "zh": "法拉利"
+    },
+    {
+      "idx": 3584,
+      "orig": "佩嘉西风暴",
+      "en": "Lamborghini Huracán",
+      "zh": "兰博基尼 Huracán"
+    },
+    {
+      "idx": 3623,
+      "orig": "'80绝致刺刑官",
+      "en": "'80 Chevrolet Impala",
+      "zh": "'80 雪佛兰黑斑羚"
+    },
+    {
+      "idx": 3664,
+      "orig": "唐尼的'85旅行家",
+      "en": "Donnie's '85 CRX",
+      "zh": "唐尼的 '85 CRX"
+    },
+    {
+      "idx": 3789,
+      "orig": "夜刃",
+      "en": "Night Rod",
+      "zh": "夜路德"
+    },
+    {
+      "idx": 3833,
+      "orig": "'92威拉德松鸡",
+      "en": "'92 Buick Skylark",
+      "zh": "'92 别克云雀"
+    },
+    {
+      "idx": 3945,
+      "orig": "'98威皮史塔尼亚",
+      "en": "'98 Ford Crown Victoria",
+      "zh": "'98 福特维多利亚皇冠"
+    },
+    {
+      "idx": 4204,
+      "orig": "拓荒者",
+      "en": "HEMTT",
+      "zh": "HEMTT"
+    },
+    {
+      "idx": 4216,
+      "orig": "'81魅影改装版",
+      "en": "'81 359",
+      "zh": "'81 359"
+    },
+    {
+      "idx": 4343,
+      "orig": "古罗帝汗血宝马",
+      "en": "Ferrari F12berlinetta",
+      "zh": "法拉利 F12berlinetta"
+    },
+    {
+      "idx": 4385,
+      "orig": "卡尼斯卡马乔",
+      "en": "Jeep Gladiator",
+      "zh": "吉普角斗士"
+    },
+    {
+      "idx": 4464,
+      "orig": "'70威皮利雅塔",
+      "en": "'70 Ford Bronco",
+      "zh": "'70 福特烈马"
+    },
+    {
+      "idx": 4582,
+      "orig": "阿斯科帕拉贡",
+      "en": "Bentley Continental GT",
+      "zh": "宾利欧陆 GT"
+    },
+    {
+      "idx": 4735,
+      "orig": "女妖",
+      "en": "Viper SRT",
+      "zh": "蝰蛇 SRT"
+    },
+    {
+      "idx": 4804,
+      "orig": "威皮速达",
+      "en": "Ford Transit",
+      "zh": "福特全顺"
+    },
+    {
+      "idx": 4869,
+      "orig": "乔吉奥的'96炼狱魔",
+      "en": "Giorgio's '96 Diablo",
+      "zh": "乔吉奥的 '96 鬼怪"
+    },
+    {
+      "idx": 5078,
+      "orig": "佩嘉西奔牛",
+      "en": "Lamborghini Urus",
+      "zh": "兰博基尼 Urus"
+    },
+    {
+      "idx": 5180,
+      "orig": "'61噬日",
+      "en": "'61 Comet",
+      "zh": "'61 彗星"
+    },
+    {
+      "idx": 5181,
+      "orig": "'67公路霸者巴吉版",
+      "en": "'67 Mustang Buggy",
+      "zh": "'67 野马巴吉版"
+    },
+    {
+      "idx": 5227,
+      "orig": "雷诺兹",
+      "en": "Kellison",
+      "zh": "凯利森"
+    },
+    {
+      "idx": 5297,
+      "orig": "'70利雅塔",
+      "en": "'70 Bronco",
+      "zh": "'70 烈马"
+    },
+    {
+      "idx": 5375,
+      "orig": "雪佛",
+      "en": "Yamaha",
+      "zh": "雅马哈"
+    },
+    {
+      "idx": 5392,
+      "orig": "'95野牛900",
+      "en": "'95 Ram",
+      "zh": "'95 公羊"
+    },
+    {
+      "idx": 5494,
+      "orig": "绝致",
+      "en": "Chevrolet",
+      "zh": "雪佛兰"
+    },
+    {
+      "idx": 5598,
+      "orig": "绝品FCR 1000",
+      "en": "BMW R nineT Racer",
+      "zh": "宝马 R nineT Racer"
+    },
+    {
+      "idx": 5613,
+      "orig": "古罗帝义塔力RSX",
+      "en": "Ferrari SF90 Stradale",
+      "zh": "法拉利 SF90 Stradale"
+    },
+    {
+      "idx": 5687,
+      "orig": "科德尔的铁腕地狱火",
+      "en": "Kordell's Challenger Hellcat",
+      "zh": "科德尔的挑战者地狱猫"
+    },
+    {
+      "idx": 5758,
+      "orig": "威皮岚山皮卡",
+      "en": "Ford Explorer Sport Trac",
+      "zh": "福特探险者 Sport Trac"
+    },
+    {
+      "idx": 5793,
+      "orig": "普林西比爱时吉",
+      "en": "Ducati Scrambler",
+      "zh": "杜卡迪自游"
+    },
+    {
+      "idx": 5873,
+      "orig": "威霸租赁巴士",
+      "en": "Chevrolet Rental Bus",
+      "zh": "雪佛兰租赁巴士"
+    },
+    {
+      "idx": 6014,
+      "orig": "'88菲斯特陆上彗星",
+      "en": "'88 Porsche 911",
+      "zh": "'88 保时捷 911"
+    },
+    {
+      "idx": 6336,
+      "orig": "'82英庞提灭世暴徒",
+      "en": "'82 Pontiac Firebird",
+      "zh": "'82 庞蒂亚克火鸟"
+    },
+    {
+      "idx": 6428,
+      "orig": "吉伯力",
+      "en": "Cullinan",
+      "zh": "库里南"
+    },
+    {
+      "idx": 6540,
+      "orig": "'55威皮史塔尼亚",
+      "en": "'55 Ford Fairlane",
+      "zh": "'55 福特菲尔兰"
+    },
+    {
+      "idx": 6548,
+      "orig": "'98超速",
+      "en": "'98 Aristo",
+      "zh": "'98 Aristo"
+    },
+    {
+      "idx": 6618,
+      "orig": "威皮矮牛",
+      "en": "Ford Taurus",
+      "zh": "福特金牛座"
+    },
+    {
+      "idx": 6923,
+      "orig": "'95迅走",
+      "en": "'95 Bounder",
+      "zh": "'95 奔德房车"
+    },
+    {
+      "idx": 6977,
+      "orig": "西部鞭尸者",
+      "en": "Harley-Davidson Street Bob",
+      "zh": "哈雷戴维森街霸"
+    },
+    {
+      "idx": 6978,
+      "orig": "贝飞特莎夫特S",
+      "en": "Mercedes-AMG E 63",
+      "zh": "梅赛德斯-AMG E 63"
+    },
+    {
+      "idx": 7009,
+      "orig": "警用矮牛",
+      "en": "Police Taurus",
+      "zh": "警用金牛座"
+    },
+    {
+      "idx": 7040,
+      "orig": "莎夫特S",
+      "en": "E 63",
+      "zh": "E 63"
+    },
+    {
+      "idx": 7256,
+      "orig": "卡林爱硕普GZ",
+      "en": "Toyota Camry",
+      "zh": "丰田凯美瑞"
+    },
+    {
+      "idx": 7342,
+      "orig": "D7700",
+      "en": "Kodiak",
+      "zh": "科迪亚克"
+    },
+    {
+      "idx": 7402,
+      "orig": "雷电",
+      "en": "Model S",
+      "zh": "Model S"
+    },
+    {
+      "idx": 7481,
+      "orig": "弗朗西斯科的'68种马",
+      "en": "Francisco's '68 Cutlass 442",
+      "zh": "弗朗西斯科的 '68 弯刀 442"
+    },
+    {
+      "idx": 7484,
+      "orig": "敦追里追捕者XL",
+      "en": "Lincoln Navigator",
+      "zh": "林肯领航员"
+    },
+    {
+      "idx": 7626,
+      "orig": "特卢菲特拉克斯",
+      "en": "Bugatti Divo",
+      "zh": "布加迪 Divo"
+    },
+    {
+      "idx": 7940,
+      "orig": "麦霸子猛骡",
+      "en": "Mitsubishi Canter",
+      "zh": "三菱坚达"
+    },
+    {
+      "idx": 8029,
+      "orig": "乔吉奥的义塔力RSX",
+      "en": "Giorgio's SF90 Stradale",
+      "zh": "乔吉奥的 SF90 Stradale"
+    },
+    {
+      "idx": 8101,
+      "orig": "'85绝品卫士",
+      "en": "'85 BMW 3 Series",
+      "zh": "'85 宝马 3系"
+    },
+    {
+      "idx": 8263,
+      "orig": "'74游侠",
+      "en": "'74 Econoline",
+      "zh": "'74 Econoline"
+    },
+    {
+      "idx": 8280,
+      "orig": "丁卡查沃斯XS",
+      "en": "Honda Accord Sport",
+      "zh": "本田雅阁运动版"
+    },
+    {
+      "idx": 8329,
+      "orig": "塔西小蜘蛛",
+      "en": "Vespa Primavera",
+      "zh": "维斯帕春天"
+    },
+    {
+      "idx": 8457,
+      "orig": "'72丁卡恩斗罗",
+      "en": "'72 Honda XL350",
+      "zh": "'72 本田 XL350"
+    },
+    {
+      "idx": 8482,
+      "orig": "威皮阿留申",
+      "en": "Ford Expedition",
+      "zh": "福特征服者"
+    },
+    {
+      "idx": 8511,
+      "orig": "英庞提",
+      "en": "Pontiac",
+      "zh": "庞蒂亚克"
+    },
+    {
+      "idx": 8644,
+      "orig": "'88陆上彗星",
+      "en": "'88 911",
+      "zh": "'88 911"
+    },
+    {
+      "idx": 8864,
+      "orig": "乔氏砂通天",
+      "en": "Peterbilt 359",
+      "zh": "彼得比尔特 359"
+    },
+    {
+      "idx": 8950,
+      "orig": "赛乐斯特PMP 700",
+      "en": "Chrysler 300C",
+      "zh": "克莱斯勒 300C"
+    },
+    {
+      "idx": 9040,
+      "orig": "菲斯特霓虹",
+      "en": "Porsche Taycan",
+      "zh": "保时捷 Taycan"
+    },
+    {
+      "idx": 9151,
+      "orig": "'59亚班尼虚华",
+      "en": "'59 Cadillac DeVille",
+      "zh": "'59 凯迪拉克帝威"
+    },
+    {
+      "idx": 9158,
+      "orig": "'72高潮",
+      "en": "'72 XR750",
+      "zh": "'72 XR750"
+    },
+    {
+      "idx": 9215,
+      "orig": "'95恶人",
+      "en": "'95 Patrol",
+      "zh": "'95 途乐"
+    },
+    {
+      "idx": 9289,
+      "orig": "菲斯特嚎叫者",
+      "en": "Porsche 718 Cayman",
+      "zh": "保时捷 718 Cayman"
+    },
+    {
+      "idx": 9331,
+      "orig": "格兰馥玛",
+      "en": "Italdesign",
+      "zh": "Italdesign"
+    },
+    {
+      "idx": 9398,
+      "orig": "悠游行者",
+      "en": "Range Rover Sport",
+      "zh": "路虎揽胜运动版"
+    },
+    {
+      "idx": 9576,
+      "orig": "蚜虫",
+      "en": "Monkey",
+      "zh": "小猴子"
+    },
+    {
+      "idx": 9629,
+      "orig": "雷克卓",
+      "en": "Streetfighter",
+      "zh": "街霸"
+    },
+    {
+      "idx": 9692,
+      "orig": "'77不死鸟",
+      "en": "'77 Firebird Trans Am",
+      "zh": "'77 火鸟 Trans Am"
+    },
+    {
+      "idx": 9707,
+      "orig": "'90挽歌",
+      "en": "'90 Skyline GT-R",
+      "zh": "'90 Skyline GT-R"
+    },
+    {
+      "idx": 9735,
+      "orig": "佩嘉西小牛",
+      "en": "Lamborghini Aventador",
+      "zh": "兰博基尼 Aventador"
+    },
+    {
+      "idx": 9746,
+      "orig": "MB2-10MB210垃圾小将",
+      "en": "Peterbilt Trash",
+      "zh": "彼得比尔特垃圾车"
+    },
+    {
+      "idx": 9773,
+      "orig": "'32赫斯勒",
+      "en": "'32 Model B",
+      "zh": "'32 Model B"
+    },
+    {
+      "idx": 9784,
+      "orig": "Sexyy Red的骑兵XL",
+      "en": "Sexyy Red's Escalade",
+      "zh": "Sexyy Red的凯雷德"
+    },
+    {
+      "idx": 9801,
+      "orig": "王者",
+      "en": "IS 300",
+      "zh": "IS 300"
+    },
+    {
+      "idx": 9822,
+      "orig": "鱼鹰",
+      "en": "Fleetwood",
+      "zh": "弗利特伍德"
+    },
+    {
+      "idx": 9875,
+      "orig": "麦霸子桑切斯",
+      "en": "Yamaha YZ450F",
+      "zh": "雅马哈 YZ450F"
+    },
+    {
+      "idx": 9895,
+      "orig": "安迪的'71乐园",
+      "en": "Andy's '71 Caprice",
+      "zh": "安迪的 '71 卡普里斯"
+    },
+    {
+      "idx": 9964,
+      "orig": "行者ST-D",
+      "en": "Range Rover",
+      "zh": "揽胜"
+    },
+    {
+      "idx": 9993,
+      "orig": "冒险家铁腕地狱火",
+      "en": "Dodge Challenger Hellcat",
+      "zh": "道奇挑战者地狱猫"
+    },
+    {
+      "idx": 10078,
+      "orig": "佩嘉西风暴",
+      "en": "Lamborghini Huracán",
+      "zh": "兰博基尼 Huracán"
+    },
+    {
+      "idx": 10146,
+      "orig": "特卢菲特拉克斯",
+      "en": "Bugatti Divo",
+      "zh": "布加迪 Divo"
+    },
+    {
+      "idx": 10204,
+      "orig": "皇霸天",
+      "en": "Lexus",
+      "zh": "雷克萨斯"
+    },
+    {
+      "idx": 10220,
+      "orig": "奥北密探S",
+      "en": "Audi S3",
+      "zh": "奥迪 S3"
+    },
+    {
+      "idx": 10325,
+      "orig": "菲斯特宇航",
+      "en": "Porsche Cayenne",
+      "zh": "保时捷卡宴"
+    },
+    {
+      "idx": 10379,
+      "orig": "'81绝致瓦尔顿",
+      "en": "'81 Chevrolet S-10",
+      "zh": "'81 雪佛兰 S-10"
+    },
+    {
+      "idx": 10573,
+      "orig": "西部鞭尸者",
+      "en": "Harley-Davidson Street Bob",
+      "zh": "哈雷戴维森街霸"
+    },
+    {
+      "idx": 10602,
+      "orig": "曼切兹",
+      "en": "500 EXC",
+      "zh": "500 EXC"
+    },
+    {
+      "idx": 10706,
+      "orig": "'64非凡艳妇",
+      "en": "'64 Chevrolet Corvette Sting Ray",
+      "zh": "'64 雪佛兰科尔维特 Sting Ray"
+    },
+    {
+      "idx": 10709,
+      "orig": "冒险家女妖",
+      "en": "Dodge Viper SRT",
+      "zh": "道奇蝰蛇 SRT"
+    },
+    {
+      "idx": 10765,
+      "orig": "'99杰克西皮农耕机",
+      "en": "'99 John Deere 7810",
+      "zh": "'99 约翰迪尔 7810"
+    },
+    {
+      "idx": 10918,
+      "orig": "普林西比阿尔维诺V1",
+      "en": "Ducati Panigale V2",
+      "zh": "杜卡迪 Panigale V2"
+    },
+    {
+      "idx": 10961,
+      "orig": "街头烈焰",
+      "en": "Raptor 700",
+      "zh": "猛禽 700"
+    },
+    {
+      "idx": 11233,
+      "orig": "卡林致远",
+      "en": "Toyota RAV4",
+      "zh": "丰田 RAV4"
+    },
+    {
+      "idx": 11234,
+      "orig": "皇霸天韦柯特",
+      "en": "Lexus RC F",
+      "zh": "雷克萨斯 RC F"
+    },
+    {
+      "idx": 11279,
+      "orig": "'68卡拉斯科种马",
+      "en": "'68 Oldsmobile Cutlass 442",
+      "zh": "'68 奥兹莫比尔弯刀 442"
+    },
+    {
+      "idx": 11413,
+      "orig": "'72西部高潮",
+      "en": "'72 Harley-Davidson XR750",
+      "zh": "'72 哈雷戴维森 XR750"
+    },
+    {
+      "idx": 11578,
+      "orig": "君主107",
+      "en": "Road King",
+      "zh": "路王"
+    },
+    {
+      "idx": 11626,
+      "orig": "'74瓦魔狮",
+      "en": "'74 Nova",
+      "zh": "'74 诺瓦"
+    },
+    {
+      "idx": 11638,
+      "orig": "'70威皮劲牛",
+      "en": "'70 Ford Ranchero",
+      "zh": "'70 福特牧场主"
+    },
+    {
+      "idx": 11739,
+      "orig": "'65威皮公路霸者",
+      "en": "'65 Ford Mustang",
+      "zh": "'65 福特野马"
+    },
+    {
+      "idx": 11744,
+      "orig": "阿斯科帕拉贡",
+      "en": "Bentley Continental GT",
+      "zh": "宾利欧陆 GT"
+    },
+    {
+      "idx": 11752,
+      "orig": "长崎碳纤RS",
+      "en": "Ducati 1199 Panigale",
+      "zh": "杜卡迪 1199 Panigale"
+    },
+    {
+      "idx": 11775,
+      "orig": "小牛",
+      "en": "Aventador",
+      "zh": "Aventador"
+    },
+    {
+      "idx": 11795,
+      "orig": "霓虹",
+      "en": "Taycan",
+      "zh": "Taycan"
+    },
+    {
+      "idx": 11980,
+      "orig": "傲弗拉",
+      "en": "KTM",
+      "zh": "KTM"
+    },
+    {
+      "idx": 11988,
+      "orig": "警用防暴车",
+      "en": "BearCat",
+      "zh": "熊狸防暴车"
+    },
+    {
+      "idx": 12001,
+      "orig": "毕福格蕾塔",
+      "en": "Volkswagen Jetta",
+      "zh": "大众捷达"
+    },
+    {
+      "idx": 12124,
+      "orig": "'73毕福沙丘征服者",
+      "en": "'73 Volkswagen Baja Bug",
+      "zh": "'73 大众巴哈甲壳虫"
+    },
+    {
+      "idx": 12182,
+      "orig": "'67天狼星不羁",
+      "en": "'67 Mercury Cougar",
+      "zh": "'67 水星美洲狮"
+    },
+    {
+      "idx": 12213,
+      "orig": "APOC",
+      "en": "M6",
+      "zh": "M6"
+    },
+    {
+      "idx": 12278,
+      "orig": "'19冒险家猛牛",
+      "en": "'19 Dodge Charger Hellcat",
+      "zh": "'19 道奇战马地狱猫"
+    },
+    {
+      "idx": 12302,
+      "orig": "'50亚班尼赫耳墨斯",
+      "en": "'50 Mercury Eight",
+      "zh": "'50 水星 Eight"
+    },
+    {
+      "idx": 12319,
+      "orig": "汗血宝马",
+      "en": "F12berlinetta",
+      "zh": "F12berlinetta"
+    },
+    {
+      "idx": 12340,
+      "orig": "莫坎不法之徒",
+      "en": "Can-Am Outlaw",
+      "zh": "庞巴迪不法之徒"
+    },
+    {
+      "idx": 12395,
+      "orig": "8F尾随者",
+      "en": "S5 Coupe",
+      "zh": "S5 轿跑"
+    },
+    {
+      "idx": 12499,
+      "orig": "麦霸子约塔",
+      "en": "Mitsubishi Iota",
+      "zh": "三菱约塔"
+    },
+    {
+      "idx": 12520,
+      "orig": "培罗艾梅鲁斯",
+      "en": "McLaren Senna",
+      "zh": "迈凯伦塞纳"
+    },
+    {
+      "idx": 12547,
+      "orig": "冒险家情欲猎手XT",
+      "en": "Dodge Durango SRT 392",
+      "zh": "道奇杜兰戈 SRT 392"
+    },
+    {
+      "idx": 12651,
+      "orig": "佩嘉西小牛",
+      "en": "Lamborghini Aventador",
+      "zh": "兰博基尼 Aventador"
+    },
+    {
+      "idx": 12655,
+      "orig": "'92松鸡",
+      "en": "'92 Skylark",
+      "zh": "'92 云雀"
+    },
+    {
+      "idx": 12919,
+      "orig": "'19猛牛",
+      "en": "'19 Charger Hellcat",
+      "zh": "'19 战马地狱猫"
+    },
+    {
+      "idx": 13131,
+      "orig": "史塔尼亚G2",
+      "en": "Crown Victoria",
+      "zh": "维多利亚皇冠"
+    },
+    {
+      "idx": 13141,
+      "orig": "维吉的'65公路霸者",
+      "en": "Vicki's '65 Mustang",
+      "zh": "维吉的 '65 野马"
+    },
+    {
+      "idx": 13171,
+      "orig": "奥北",
+      "en": "Audi",
+      "zh": "奥迪"
+    },
+    {
+      "idx": 13197,
+      "orig": "白金汉温莎敞篷版",
+      "en": "Rolls-Royce Dawn",
+      "zh": "劳斯莱斯曜影"
+    },
+    {
+      "idx": 13269,
+      "orig": "乔吉奥的特拉克斯",
+      "en": "Giorgio's Divo",
+      "zh": "乔吉奥的 Divo"
+    },
+    {
+      "idx": 13293,
+      "orig": "长崎SFB 1000",
+      "en": "Suzuki GSX-R1000",
+      "zh": "铃木 GSX-R1000"
+    },
+    {
+      "idx": 13443,
+      "orig": "乔吉奥的温莎敞篷版",
+      "en": "Giorgio's Dawn",
+      "zh": "乔吉奥的曜影"
+    },
+    {
+      "idx": 13619,
+      "orig": "'32威皮赫斯勒",
+      "en": "'32 Ford Model B",
+      "zh": "'32 福特 Model B"
+    },
+    {
+      "idx": 13633,
+      "orig": "'72恩斗罗",
+      "en": "'72 XL350",
+      "zh": "'72 XL350"
+    },
+    {
+      "idx": 13647,
+      "orig": "'69铁腕改装版",
+      "en": "'70 Challenger",
+      "zh": "'70 挑战者"
+    },
+    {
+      "idx": 13858,
+      "orig": "密探S",
+      "en": "S3",
+      "zh": "S3"
+    },
+    {
+      "idx": 13977,
+      "orig": "培罗",
+      "en": "McLaren",
+      "zh": "迈凯伦"
+    },
+    {
+      "idx": 14027,
+      "orig": "安德莉娅的查沃斯XS",
+      "en": "Andrea's Accord Sport",
+      "zh": "安德莉娅的雅阁运动版"
+    },
+    {
+      "idx": 14065,
+      "orig": "乔吉奥的小牛",
+      "en": "Giorgio's Aventador",
+      "zh": "乔吉奥的 Aventador"
+    },
+    {
+      "idx": 14105,
+      "orig": "丁卡斯国一",
+      "en": "Honda Civic Type R",
+      "zh": "本田思域 Type R"
+    },
+    {
+      "idx": 14134,
+      "orig": "守护者TX2",
+      "en": "F-550",
+      "zh": "F-550"
+    },
+    {
+      "idx": 14165,
+      "orig": "EJ的桑切斯",
+      "en": "EJ's YZ450F",
+      "zh": "EJ的 YZ450F"
+    },
+    {
+      "idx": 14166,
+      "orig": "'96炼狱魔",
+      "en": "'96 Diablo",
+      "zh": "'96 鬼怪"
+    },
+    {
+      "idx": 14270,
+      "orig": "砂通天",
+      "en": "359",
+      "zh": "359"
+    },
+    {
+      "idx": 14284,
+      "orig": "乔吉奥的夜刃",
+      "en": "Giorgio's Night Rod",
+      "zh": "乔吉奥的夜路德"
+    },
+    {
+      "idx": 14425,
+      "orig": "培罗艾梅鲁斯",
+      "en": "McLaren Senna",
+      "zh": "迈凯伦塞纳"
+    },
+    {
+      "idx": 14463,
+      "orig": "比利的桑切斯",
+      "en": "Billy's YZ450F",
+      "zh": "比利的 YZ450F"
+    },
+    {
+      "idx": 14580,
+      "orig": "'98小驴",
+      "en": "'98 Express",
+      "zh": "'98 Express"
+    },
+    {
+      "idx": 14741,
+      "orig": "奔牛",
+      "en": "Urus",
+      "zh": "Urus"
+    },
+    {
+      "idx": 14757,
+      "orig": "贝飞特",
+      "en": "Mercedes-Benz",
+      "zh": "梅赛德斯-奔驰"
+    },
+    {
+      "idx": 14828,
+      "orig": "杰琪的莎夫特S",
+      "en": "Jacki's E 63",
+      "zh": "杰琪的 E 63"
+    },
+    {
+      "idx": 14950,
+      "orig": "初代",
+      "en": "Seville",
+      "zh": "赛威"
+    },
+    {
+      "idx": 14977,
+      "orig": "'77明日之星",
+      "en": "'77 Eldorado",
+      "zh": "'77 埃尔多拉多"
+    },
+    {
+      "idx": 15121,
+      "orig": "'65公路霸者",
+      "en": "'65 Mustang",
+      "zh": "'65 野马"
+    },
+    {
+      "idx": 15132,
+      "orig": "警用猛牛",
+      "en": "Police Charger",
+      "zh": "警用战马"
+    },
+    {
+      "idx": 15187,
+      "orig": "绝致活力够ZX敞篷版",
+      "en": "Chevrolet Camaro SS Convertible",
+      "zh": "雪佛兰科迈罗 SS 敞篷版"
+    },
+    {
+      "idx": 15231,
+      "orig": "威皮追索者",
+      "en": "Ford F-150",
+      "zh": "福特 F-150"
+    },
+    {
+      "idx": 15298,
+      "orig": "'20刺刑官",
+      "en": "'20 Malibu",
+      "zh": "'20 迈锐宝"
+    },
+    {
+      "idx": 15333,
+      "orig": "悠游行者ST-D",
+      "en": "Range Rover",
+      "zh": "路虎揽胜"
+    },
+    {
+      "idx": 15458,
+      "orig": "奥北8F尾随者",
+      "en": "Audi S5 Coupe",
+      "zh": "奥迪 S5 轿跑"
+    },
+    {
+      "idx": 15536,
+      "orig": "深水",
+      "en": "Infiniti",
+      "zh": "英菲尼迪"
+    },
+    {
+      "idx": 15598,
+      "orig": "冒险家女妖",
+      "en": "Dodge Viper SRT",
+      "zh": "道奇蝰蛇 SRT"
+    },
+    {
+      "idx": 15633,
+      "orig": "爱硕普GZ",
+      "en": "Camry",
+      "zh": "凯美瑞"
+    },
+    {
+      "idx": 15657,
+      "orig": "卡尼斯炎魔",
+      "en": "Jeep Wrangler",
+      "zh": "吉普牧马人"
+    },
+    {
+      "idx": 15674,
+      "orig": "亚斯马尼的'86蓝彻",
+      "en": "Yasmani's '86 K10",
+      "zh": "亚斯马尼的 '86 K10"
+    },
+    {
+      "idx": 15844,
+      "orig": "'55绝致山猫500",
+      "en": "'55 Chevrolet 3100",
+      "zh": "'55 雪佛兰 3100"
+    },
+    {
+      "idx": 15865,
+      "orig": "'99农耕机",
+      "en": "'99 7810",
+      "zh": "'99 7810"
+    },
+    {
+      "idx": 16213,
+      "orig": "旋风",
+      "en": "Tesla",
+      "zh": "特斯拉"
+    },
+    {
+      "idx": 16245,
+      "orig": "劲速",
+      "en": "E-350",
+      "zh": "E-350"
+    },
+    {
+      "idx": 16248,
+      "orig": "'98卡林超速",
+      "en": "'98 Toyota Aristo",
+      "zh": "'98 丰田 Aristo"
+    },
+    {
+      "idx": 16362,
+      "orig": "绝致救护车",
+      "en": "Chevrolet Ambulance",
+      "zh": "雪佛兰救护车"
+    },
+    {
+      "idx": 16382,
+      "orig": "威皮卡拉卡拉四驱车",
+      "en": "Ford F-150 Raptor",
+      "zh": "福特 F-150 猛禽"
+    },
+    {
+      "idx": 16475,
+      "orig": "'95爱尼仕恶人",
+      "en": "'95 Nissan Patrol",
+      "zh": "'95 日产途乐"
+    },
+    {
+      "idx": 16512,
+      "orig": "卡林",
+      "en": "Toyota",
+      "zh": "丰田"
+    },
+    {
+      "idx": 16530,
+      "orig": "斯国一",
+      "en": "Civic Type R",
+      "zh": "思域 Type R"
+    },
+    {
+      "idx": 16676,
+      "orig": "追捕者XL",
+      "en": "Navigator",
+      "zh": "领航员"
+    },
+    {
+      "idx": 16758,
+      "orig": "非凡艳妇D10",
+      "en": "Chevrolet Corvette C8",
+      "zh": "雪佛兰科尔维特 C8"
+    },
+    {
+      "idx": 16909,
+      "orig": "冒险家野牛3800",
+      "en": "Dodge Ram 3500",
+      "zh": "道奇公羊 3500"
+    },
+    {
+      "idx": 16920,
+      "orig": "'78绝致郁金M-100",
+      "en": "'78 Chevrolet Malibu",
+      "zh": "'78 雪佛兰迈锐宝"
+    },
+    {
+      "idx": 16927,
+      "orig": "公路霸者GT",
+      "en": "Mustang GT 5.0",
+      "zh": "野马 GT 5.0"
+    },
+    {
+      "idx": 16958,
+      "orig": "格蕾塔",
+      "en": "Jetta",
+      "zh": "捷达"
+    },
+    {
+      "idx": 16970,
+      "orig": "绝致农夫",
+      "en": "Chevrolet Suburban",
+      "zh": "雪佛兰萨博班"
+    },
+    {
+      "idx": 16993,
+      "orig": "碳纤RS",
+      "en": "1199 Panigale",
+      "zh": "1199 Panigale"
+    },
+    {
+      "idx": 17073,
+      "orig": "'55山猫500",
+      "en": "'55 3100",
+      "zh": "'55 3100"
+    },
+    {
+      "idx": 17120,
+      "orig": "澜波",
+      "en": "E-350 Van",
+      "zh": "E-350 厢型车"
+    },
+    {
+      "idx": 17135,
+      "orig": "'55史塔尼亚",
+      "en": "'55 Fairlane",
+      "zh": "'55 菲尔兰"
+    },
+    {
+      "idx": 17210,
+      "orig": "'90威拉德套索",
+      "en": "'90 Buick Reatta",
+      "zh": "'90 别克里亚塔"
+    },
+    {
+      "idx": 17234,
+      "orig": "'20绝致刺刑官",
+      "en": "'20 Chevrolet Malibu",
+      "zh": "'20 雪佛兰迈锐宝"
+    },
+    {
+      "idx": 17279,
+      "orig": "维鲁斯",
+      "en": "FourTrax",
+      "zh": "FourTrax"
+    },
+    {
+      "idx": 17280,
+      "orig": "艳妇",
+      "en": "Corvette C7",
+      "zh": "科尔维特 C7"
+    },
+    {
+      "idx": 17362,
+      "orig": "乔吉奥'95猎豹",
+      "en": "Giorgio's '95 F512 M",
+      "zh": "乔吉奥的 '95 F512 M"
+    },
+    {
+      "idx": 17377,
+      "orig": "雷诺兹组装车",
+      "en": "Kellison J4",
+      "zh": "凯利森 J4"
+    },
+    {
+      "idx": 17424,
+      "orig": "威皮岚山XL",
+      "en": "Ford Explorer XLT",
+      "zh": "福特探险者 XLT"
+    },
+    {
+      "idx": 17522,
+      "orig": "XLS",
+      "en": "GLS",
+      "zh": "GLS"
+    },
+    {
+      "idx": 17533,
+      "orig": "威霸警用防暴车",
+      "en": "Lenco BearCat",
+      "zh": "Lenco 熊狸防暴车"
+    },
+    {
+      "idx": 17699,
+      "orig": "欧斯洛扼喉",
+      "en": "Jaguar XE SV Project 8",
+      "zh": "捷豹 XE SV Project 8"
+    },
+    {
+      "idx": 17711,
+      "orig": "'07冒险家猛牛",
+      "en": "'07 Dodge Charger",
+      "zh": "'07 道奇战马"
+    },
+    {
+      "idx": 17747,
+      "orig": "威皮岚山",
+      "en": "Ford Explorer",
+      "zh": "福特探险者"
+    },
+    {
+      "idx": 17789,
+      "orig": "非凡艳妇",
+      "en": "Chevrolet Corvette C7",
+      "zh": "雪佛兰科尔维特 C7"
+    },
+    {
+      "idx": 18212,
+      "orig": "白金汉温莎敞篷版",
+      "en": "Rolls-Royce Dawn",
+      "zh": "劳斯莱斯曜影"
+    },
+    {
+      "idx": 18265,
+      "orig": "白金汉吉伯力",
+      "en": "Rolls-Royce Cullinan",
+      "zh": "劳斯莱斯库里南"
+    },
+    {
+      "idx": 18351,
+      "orig": "'95冒险家野牛",
+      "en": "'95 Dodge Ram",
+      "zh": "'95 道奇公羊"
+    },
+    {
+      "idx": 18374,
+      "orig": "威皮驳乐",
+      "en": "Ford Transit",
+      "zh": "福特全顺"
+    },
+    {
+      "idx": 18530,
+      "orig": "贝飞特迪布达",
+      "en": "Mercedes-AMG G 63",
+      "zh": "梅赛德斯-AMG G 63"
+    },
+    {
+      "idx": 18577,
+      "orig": "卡尼斯",
+      "en": "Jeep",
+      "zh": "吉普"
+    },
+    {
+      "idx": 18711,
+      "orig": "FR36",
+      "en": "G35",
+      "zh": "G35"
+    },
+    {
+      "idx": 18808,
+      "orig": "威皮守护者TX2",
+      "en": "Ford F-550",
+      "zh": "福特 F-550"
+    },
+    {
+      "idx": 18977,
+      "orig": "卡林争夺者",
+      "en": "Toyota Tundra",
+      "zh": "丰田坦途"
+    },
+    {
+      "idx": 19049,
+      "orig": "'56威皮大满贯皮卡",
+      "en": "'56 Ford F-100",
+      "zh": "'56 福特 F-100"
+    },
+    {
+      "idx": 19118,
+      "orig": "'72郁金",
+      "en": "'72 Chevelle",
+      "zh": "'72 谢维尔"
+    },
+    {
+      "idx": 19346,
+      "orig": "'72绝致斗牛士",
+      "en": "'72 Chevrolet El Camino",
+      "zh": "'72 雪佛兰埃尔卡米诺"
+    },
+    {
+      "idx": 19387,
+      "orig": "'81乔氏魅影改装版",
+      "en": "'81 Peterbilt 359",
+      "zh": "'81 彼得比尔特 359"
+    },
+    {
+      "idx": 19480,
+      "orig": "岚山XL",
+      "en": "Explorer XLT",
+      "zh": "探险者 XLT"
+    },
+    {
+      "idx": 19497,
+      "orig": "乔吉奥的碳纤RS",
+      "en": "Giorgio's 1199 Panigale",
+      "zh": "乔吉奥的 1199 Panigale"
+    },
+    {
+      "idx": 19518,
+      "orig": "拉乌尔的速达",
+      "en": "Raul's Transit",
+      "zh": "拉乌尔的全顺"
+    },
+    {
+      "idx": 19526,
+      "orig": "波比的'85皇霸天",
+      "en": "Boobie's '85 Fleetwood",
+      "zh": "波比的 '85 弗雷特伍德"
+    },
+    {
+      "idx": 19542,
+      "orig": "风暴定制版",
+      "en": "Huracán Custom",
+      "zh": "Huracán 定制版"
+    },
+    {
+      "idx": 19570,
+      "orig": "扼喉",
+      "en": "XE SV Project 8",
+      "zh": "XE SV Project 8"
+    },
+    {
+      "idx": 19595,
+      "orig": "爆轰",
+      "en": "Outlander",
+      "zh": "开拓者"
+    },
+    {
+      "idx": 19716,
+      "orig": "绝致D7700",
+      "en": "Chevrolet Kodiak",
+      "zh": "雪佛兰科迪亚克"
+    },
+    {
+      "idx": 19734,
+      "orig": "乔吉奥的汗血宝马",
+      "en": "Giorgio's F12berlinetta",
+      "zh": "乔吉奥的 F12berlinetta"
+    },
+    {
+      "idx": 19774,
+      "orig": "白金汉吉伯力",
+      "en": "Rolls-Royce Cullinan",
+      "zh": "劳斯莱斯库里南"
+    },
+    {
+      "idx": 19800,
+      "orig": "切斯特的'92松鸡",
+      "en": "Chester's '92 Skylark",
+      "zh": "切斯特的 '92 云雀"
+    },
+    {
+      "idx": 19863,
+      "orig": "'67威皮公路霸者巴吉版",
+      "en": "'67 Ford Mustang Buggy",
+      "zh": "'67 福特野马巴吉版"
+    },
+    {
+      "idx": 19975,
+      "orig": "'93大角星",
+      "en": "'93 Mark VIII",
+      "zh": "'93 Mark VIII"
+    },
+    {
+      "idx": 20072,
+      "orig": "铁腕地狱火",
+      "en": "Challenger Hellcat",
+      "zh": "挑战者地狱猫"
+    },
+    {
+      "idx": 20130,
+      "orig": "佩嘉西小牛",
+      "en": "Lamborghini Aventador",
+      "zh": "兰博基尼 Aventador"
+    },
+    {
+      "idx": 20141,
+      "orig": "天狼星",
+      "en": "Mercury",
+      "zh": "水星"
+    },
+    {
+      "idx": 20182,
+      "orig": "'73沙丘征服者",
+      "en": "'73 Baja Bug",
+      "zh": "'73 巴哈甲壳虫"
+    },
+    {
+      "idx": 20585,
+      "orig": "小蜘蛛",
+      "en": "Primavera",
+      "zh": "春天"
+    },
+    {
+      "idx": 20685,
+      "orig": "冒险家警用猛牛",
+      "en": "Dodge Police Charger",
+      "zh": "道奇警用战马"
+    },
+    {
+      "idx": 20743,
+      "orig": "萨玛的桑切斯",
+      "en": "Sam's YZ450F",
+      "zh": "萨玛的 YZ450F"
+    },
+    {
+      "idx": 20754,
+      "orig": "炎魔",
+      "en": "Wrangler",
+      "zh": "牧马人"
+    },
+    {
+      "idx": 20780,
+      "orig": "丁卡",
+      "en": "Honda",
+      "zh": "本田"
+    },
+    {
+      "idx": 20835,
+      "orig": "包洛坎",
+      "en": "Suzuki",
+      "zh": "铃木"
+    },
+    {
+      "idx": 20894,
+      "orig": "'78安旅者",
+      "en": "'78 Pace Arrow",
+      "zh": "'78 Pace Arrow 房车"
+    },
+    {
+      "idx": 20964,
+      "orig": "风暴",
+      "en": "Huracán",
+      "zh": "Huracán"
+    },
+    {
+      "idx": 20982,
+      "orig": "宇航",
+      "en": "Cayenne",
+      "zh": "卡宴"
+    },
+    {
+      "idx": 21050,
+      "orig": "绝品塞弗",
+      "en": "BMW M2",
+      "zh": "宝马 M2"
+    },
+    {
+      "idx": 21075,
+      "orig": "摩西的利雅塔",
+      "en": "Moses' Bronco",
+      "zh": "摩西的烈马"
+    },
+    {
+      "idx": 21218,
+      "orig": "奥北安尼姆斯",
+      "en": "Audi RS 7",
+      "zh": "奥迪 RS 7"
+    },
+    {
+      "idx": 21251,
+      "orig": "西部君主107",
+      "en": "Harley-Davidson Road King",
+      "zh": "哈雷戴维森路王"
+    },
+    {
+      "idx": 21337,
+      "orig": "古斯塔沃的炎魔",
+      "en": "Gustavo's Wrangler",
+      "zh": "古斯塔沃的牧马人"
+    },
+    {
+      "idx": 21468,
+      "orig": "埃努斯",
+      "en": "Rolls-Royce",
+      "zh": "劳斯莱斯"
+    },
+    {
+      "idx": 21559,
+      "orig": "爱时吉",
+      "en": "Scrambler",
+      "zh": "自游"
+    },
+    {
+      "idx": 21606,
+      "orig": "莎夫特V12",
+      "en": "E 63 S",
+      "zh": "E 63 S"
+    },
+    {
+      "idx": 21639,
+      "orig": "冒险家铁腕地狱火",
+      "en": "Dodge Challenger Hellcat",
+      "zh": "道奇挑战者地狱猫"
+    },
+    {
+      "idx": 21701,
+      "orig": "阿斯科帕拉贡",
+      "en": "Bentley Continental GT",
+      "zh": "宾利欧陆 GT"
+    },
+    {
+      "idx": 21747,
+      "orig": "毕福",
+      "en": "Volkswagen",
+      "zh": "大众"
+    },
+    {
+      "idx": 21748,
+      "orig": "卡林入侵者",
+      "en": "Infiniti Q45",
+      "zh": "英菲尼迪 Q45"
+    },
+    {
+      "idx": 21829,
+      "orig": "维瓦尼特",
+      "en": "Sienna",
+      "zh": "赛那"
+    },
+    {
+      "idx": 21830,
+      "orig": "'98绝致小驴",
+      "en": "'98 Chevrolet Express",
+      "zh": "'98 雪佛兰 Express"
+    },
+    {
+      "idx": 21936,
+      "orig": "莫坎",
+      "en": "Can-Am",
+      "zh": "庞巴迪"
+    },
+    {
+      "idx": 21938,
+      "orig": "威皮马绍尔",
+      "en": "Ford Monster Truck",
+      "zh": "福特怪物卡车"
+    },
+    {
+      "idx": 22001,
+      "orig": "普林西比阿尔维诺V1",
+      "en": "Ducati Panigale V2",
+      "zh": "杜卡迪 Panigale V2"
+    },
+    {
+      "idx": 22053,
+      "orig": "绝致约塞米蒂1500",
+      "en": "Chevrolet Silverado 1500",
+      "zh": "雪佛兰索罗德 1500"
+    },
+    {
+      "idx": 22106,
+      "orig": "冒险家剑鱼",
+      "en": "Dodge Durango",
+      "zh": "道奇杜兰戈"
+    },
+    {
+      "idx": 22138,
+      "orig": "'65威皮公路霸者",
+      "en": "'65 Ford Mustang",
+      "zh": "'65 福特野马"
+    },
+    {
+      "idx": 22141,
+      "orig": "贝飞特迪布达",
+      "en": "Mercedes-AMG G 63",
+      "zh": "梅赛德斯-AMG G 63"
+    },
+    {
+      "idx": 22205,
+      "orig": "'70威皮追索者",
+      "en": "'70 Ford F-100",
+      "zh": "'70 福特 F-100"
+    },
+    {
+      "idx": 22211,
+      "orig": "狂热",
+      "en": "Battista",
+      "zh": "巴蒂斯塔"
+    },
+    {
+      "idx": 22237,
+      "orig": "莽汉",
+      "en": "Stratus",
+      "zh": "层云"
+    },
+    {
+      "idx": 22273,
+      "orig": "赛柯尼",
+      "en": "Oshkosh",
+      "zh": "奥什科什"
+    },
+    {
+      "idx": 22320,
+      "orig": "长崎碳纤RS",
+      "en": "Ducati 1199 Panigale",
+      "zh": "杜卡迪 1199 Panigale"
+    },
+    {
+      "idx": 22331,
+      "orig": "史普兹",
+      "en": "Sprinter",
+      "zh": "凌特"
+    },
+    {
+      "idx": 22601,
+      "orig": "'78郁金M-100",
+      "en": "'78 Malibu",
+      "zh": "'78 迈锐宝"
+    },
+    {
+      "idx": 22636,
+      "orig": "'82灭世暴徒",
+      "en": "'82 Firebird",
+      "zh": "'82 火鸟"
+    },
+    {
+      "idx": 22802,
+      "orig": "'96佩嘉西炼狱魔",
+      "en": "'96 Lamborghini Diablo",
+      "zh": "'96 兰博基尼鬼怪"
+    },
+    {
+      "idx": 22820,
+      "orig": "长崎光耀",
+      "en": "Yamaha Zuma",
+      "zh": "雅马哈 Zuma"
+    },
+    {
+      "idx": 22874,
+      "orig": "威皮史塔尼亚G2",
+      "en": "Ford Crown Victoria",
+      "zh": "福特维多利亚皇冠"
+    },
+    {
+      "idx": 22903,
+      "orig": "塔西",
+      "en": "Vespa",
+      "zh": "维斯帕"
+    },
+    {
+      "idx": 23057,
+      "orig": "威皮公路霸者ASP",
+      "en": "Ford Mustang GT SN95",
+      "zh": "福特野马 GT SN95"
+    },
+    {
+      "idx": 23181,
+      "orig": "培罗艾梅鲁斯",
+      "en": "McLaren Senna",
+      "zh": "迈凯伦塞纳"
+    },
+    {
+      "idx": 23197,
+      "orig": "威皮大脚霸王XL",
+      "en": "Ford F-250 Crew Cab",
+      "zh": "福特 F-250 双排座"
+    },
+    {
+      "idx": 23375,
+      "orig": "'95冒险家野牛900",
+      "en": "'95 Dodge Ram 2500",
+      "zh": "'95 道奇公羊 2500"
+    },
+    {
+      "idx": 23383,
+      "orig": "'07猛牛",
+      "en": "'07 Charger",
+      "zh": "'07 战马"
+    },
+    {
+      "idx": 23411,
+      "orig": "布莱恩的卡拉卡拉四驱车",
+      "en": "Brian's F-150 Raptor",
+      "zh": "布莱恩的 F-150 猛禽"
+    },
+    {
+      "idx": 23448,
+      "orig": "敦追里",
+      "en": "Lincoln",
+      "zh": "林肯"
+    },
+    {
+      "idx": 23472,
+      "orig": "曼迪的APOC",
+      "en": "Mandy's M6",
+      "zh": "曼迪的 M6"
+    },
+    {
+      "idx": 23534,
+      "orig": "特卢菲特拉克斯",
+      "en": "Bugatti Divo",
+      "zh": "布加迪 Divo"
+    },
+    {
+      "idx": 23543,
+      "orig": "特拉克斯",
+      "en": "Divo",
+      "zh": "Divo"
+    },
+    {
+      "idx": 23609,
+      "orig": "麦霸子桑切斯",
+      "en": "Yamaha YZ450F",
+      "zh": "雅马哈 YZ450F"
+    },
+    {
+      "idx": 23722,
+      "orig": "行者",
+      "en": "Range Rover Sport",
+      "zh": "揽胜运动版"
+    },
+    {
+      "idx": 23852,
+      "orig": "普林西比雷克卓",
+      "en": "Ducati Streetfighter",
+      "zh": "杜卡迪街霸"
+    },
+    {
+      "idx": 23861,
+      "orig": "'80刺刑官",
+      "en": "'80 Impala",
+      "zh": "'80 黑斑羚"
+    },
+    {
+      "idx": 23990,
+      "orig": "矮牛",
+      "en": "Taurus",
+      "zh": "金牛座"
+    },
+    {
+      "idx": 24152,
+      "orig": "卡尔的'95野牛900",
+      "en": "Cal's '95 Ram 2500",
+      "zh": "卡尔的 '95 公羊 2500"
+    },
+    {
+      "idx": 24170,
+      "orig": "'59虚华",
+      "en": "'59 DeVille",
+      "zh": "'59 帝威"
+    },
+    {
+      "idx": 24272,
+      "orig": "冒险家铁腕地狱火",
+      "en": "Dodge Challenger Hellcat",
+      "zh": "道奇挑战者地狱猫"
+    },
+    {
+      "idx": 24310,
+      "orig": "亚班尼骑兵XL",
+      "en": "Cadillac Escalade",
+      "zh": "凯迪拉克凯雷德"
+    },
+    {
+      "idx": 24346,
+      "orig": "冒险家旅居",
+      "en": "Dodge Grand Caravan",
+      "zh": "道奇凯领"
+    },
+    {
+      "idx": 24412,
+      "orig": "'77英庞提不死鸟",
+      "en": "'77 Pontiac Firebird Trans Am",
+      "zh": "'77 庞蒂亚克火鸟 Trans Am"
+    },
+    {
+      "idx": 24424,
+      "orig": "特卢菲特拉克斯",
+      "en": "Bugatti Divo",
+      "zh": "布加迪 Divo"
+    },
+    {
+      "idx": 24442,
+      "orig": "卡林维瓦尼特",
+      "en": "Toyota Sienna",
+      "zh": "丰田赛那"
+    },
+    {
+      "idx": 24463,
+      "orig": "驳乐",
+      "en": "Transit",
+      "zh": "全顺"
+    },
+    {
+      "idx": 24656,
+      "orig": "'97麦霸子半影使者FF",
+      "en": "'97 Mitsubishi Eclipse GSX",
+      "zh": "'97 三菱日蚀 GSX"
+    },
+    {
+      "idx": 24814,
+      "orig": "'95古罗帝猎豹",
+      "en": "'95 Ferrari F512 M",
+      "zh": "'95 法拉利 F512 M"
+    },
+    {
+      "idx": 24874,
+      "orig": "佩嘉西奔牛",
+      "en": "Lamborghini Urus",
+      "zh": "兰博基尼 Urus"
+    },
+    {
+      "idx": 24898,
+      "orig": "猛骡",
+      "en": "Canter",
+      "zh": "坚达"
+    },
+    {
+      "idx": 24958,
+      "orig": "救护车",
+      "en": "Ambulance",
+      "zh": "救护车"
+    },
+    {
+      "idx": 25004,
+      "orig": "布雷特的野牛1800",
+      "en": "Bret's Ram 1500",
+      "zh": "布雷特的公羊 1500"
+    },
+    {
+      "idx": 25031,
+      "orig": "冒险家野牛",
+      "en": "Dodge Ram",
+      "zh": "道奇公羊"
+    },
+    {
+      "idx": 25080,
+      "orig": "'85卡林福多",
+      "en": "'85 Toyota Corolla AE86",
+      "zh": "'85 丰田卡罗拉 AE86"
+    },
+    {
+      "idx": 25178,
+      "orig": "阿诺德的卡马乔",
+      "en": "Arnold's Gladiator",
+      "zh": "阿诺德的角斗士"
+    },
+    {
+      "idx": 25324,
+      "orig": "扎克的'90套索",
+      "en": "Zach's '90 Reatta",
+      "zh": "扎克的 '90 里亚塔"
+    },
+    {
+      "idx": 25363,
+      "orig": "卡拉斯科",
+      "en": "Oldsmobile",
+      "zh": "奥兹莫比尔"
+    },
+    {
+      "idx": 25364,
+      "orig": "菲斯特陆上彗星S2",
+      "en": "Porsche 911",
+      "zh": "保时捷 911"
+    },
+    {
+      "idx": 25452,
+      "orig": "菲利佩的'80刺刑官",
+      "en": "Felipe's '80 Impala",
+      "zh": "菲利佩的 '80 黑斑羚"
+    },
+    {
+      "idx": 25515,
+      "orig": "'65敦追里奇诺",
+      "en": "'65 Lincoln Continental",
+      "zh": "'65 林肯大陆"
+    },
+    {
+      "idx": 25530,
+      "orig": "入侵者",
+      "en": "Q45",
+      "zh": "Q45"
+    },
+    {
+      "idx": 25584,
+      "orig": "古罗帝义塔力RSX",
+      "en": "Ferrari SF90 Stradale",
+      "zh": "法拉利 SF90 Stradale"
+    },
+    {
+      "idx": 25597,
+      "orig": "悠游",
+      "en": "Land Rover",
+      "zh": "路虎"
+    },
+    {
+      "idx": 25626,
+      "orig": "弗朗西斯科的'61噬日",
+      "en": "Francisco's '61 Comet",
+      "zh": "弗朗西斯科的 '61 彗星"
+    },
+    {
+      "idx": 25627,
+      "orig": "'70追索者拖运车",
+      "en": "'70 F-100 Tow",
+      "zh": "'70 F-100 拖运车"
+    },
+    {
+      "idx": 25633,
+      "orig": "阿尔维诺V1",
+      "en": "Panigale V2",
+      "zh": "Panigale V2"
+    },
+    {
+      "idx": 25658,
+      "orig": "'86绝致蓝彻",
+      "en": "'86 Chevrolet K10",
+      "zh": "'86 雪佛兰 K10"
+    },
+    {
+      "idx": 25716,
+      "orig": "HVY拓荒者",
+      "en": "Oshkosh HEMTT",
+      "zh": "奥什科什 HEMTT"
+    },
+    {
+      "idx": 25863,
+      "orig": "'67公路霸者巴吉版",
+      "en": "'67 Mustang Buggy",
+      "zh": "'67 野马巴吉版"
+    },
+    {
+      "idx": 25903,
+      "orig": "组装车",
+      "en": "J4",
+      "zh": "J4"
+    },
+    {
+      "idx": 25924,
+      "orig": "'65威皮公路霸者",
+      "en": "'65 Ford Mustang",
+      "zh": "'65 福特野马"
+    },
+    {
+      "idx": 25956,
+      "orig": "毕福",
+      "en": "Volkswagen",
+      "zh": "大众"
+    },
+    {
+      "idx": 26159,
+      "orig": "威拉德",
+      "en": "Buick",
+      "zh": "别克"
+    },
+    {
+      "idx": 26161,
+      "orig": "莫坎爆轰",
+      "en": "Can-Am Outlander",
+      "zh": "庞巴迪开拓者"
+    },
+    {
+      "idx": 26238,
+      "orig": "绯红的岚山XL",
+      "en": "Scarlet's Explorer XLT",
+      "zh": "绯红的探险者 XLT"
+    },
+    {
+      "idx": 26456,
+      "orig": "活力够ZX敞篷版",
+      "en": "Camaro SS Convertible",
+      "zh": "科迈罗 SS 敞篷版"
+    },
+    {
+      "idx": 26478,
+      "orig": "'83慕彻",
+      "en": "'83 Southwind",
+      "zh": "'83 南风房车"
+    },
+    {
+      "idx": 26640,
+      "orig": "温莎敞篷版",
+      "en": "Dawn",
+      "zh": "曜影"
+    },
+    {
+      "idx": 26751,
+      "orig": "拉乌尔的'64艳妇",
+      "en": "Raul's '64 Corvette Sting Ray",
+      "zh": "拉乌尔的 '64 科尔维特 Sting Ray"
+    },
+    {
+      "idx": 26769,
+      "orig": "塞弗",
+      "en": "M2",
+      "zh": "M2"
+    },
+    {
+      "idx": 26778,
+      "orig": "冒险家女妖",
+      "en": "Dodge Viper SRT",
+      "zh": "道奇蝰蛇 SRT"
+    },
+    {
+      "idx": 26931,
+      "orig": "皇霸天王者",
+      "en": "Lexus IS 300",
+      "zh": "雷克萨斯 IS 300"
+    },
+    {
+      "idx": 26940,
+      "orig": "丁卡双T",
+      "en": "Honda CBR600RR",
+      "zh": "本田 CBR600RR"
+    },
+    {
+      "idx": 27150,
+      "orig": "'98史塔尼亚",
+      "en": "'98 Crown Victoria",
+      "zh": "'98 维多利亚皇冠"
+    },
+    {
+      "idx": 27204,
+      "orig": "绝品",
+      "en": "BMW",
+      "zh": "宝马"
+    },
+    {
+      "idx": 27276,
+      "orig": "V-STR",
+      "en": "CTS-V",
+      "zh": "CTS-V"
+    },
+    {
+      "idx": 27488,
+      "orig": "拉乌尔的炎魔",
+      "en": "Raul's Wrangler",
+      "zh": "拉乌尔的牧马人"
+    },
+    {
+      "idx": 27553,
+      "orig": "鞭尸者",
+      "en": "Street Bob",
+      "zh": "街霸"
+    },
+    {
+      "idx": 27563,
+      "orig": "警用岚山",
+      "en": "Police Explorer",
+      "zh": "警用探险者"
+    },
+    {
+      "idx": 27604,
+      "orig": "威皮",
+      "en": "Ford",
+      "zh": "福特"
+    },
+    {
+      "idx": 27681,
+      "orig": "丁卡维鲁斯",
+      "en": "Honda FourTrax",
+      "zh": "本田 FourTrax"
+    },
+    {
+      "idx": 28179,
+      "orig": "'64艳妇",
+      "en": "'64 Corvette Sting Ray",
+      "zh": "'64 科尔维特 Sting Ray"
+    },
+    {
+      "idx": 28239,
+      "orig": "浪子",
+      "en": "Hummer",
+      "zh": "悍马"
+    },
+    {
+      "idx": 28255,
+      "orig": "威皮公路霸者",
+      "en": "Ford Mustang GT",
+      "zh": "福特野马 GT"
+    },
+    {
+      "idx": 28438,
+      "orig": "'85林地",
+      "en": "'85 Town & Country",
+      "zh": "'85 大捷龙"
+    },
+    {
+      "idx": 28568,
+      "orig": "深水FR36",
+      "en": "Infiniti G35",
+      "zh": "英菲尼迪 G35"
+    },
+    {
+      "idx": 28716,
+      "orig": "马绍尔",
+      "en": "Monster Truck",
+      "zh": "怪物卡车"
+    },
+    {
+      "idx": 28737,
+      "orig": "冒险家野牛1800",
+      "en": "Dodge Ram 1500",
+      "zh": "道奇公羊 1500"
+    },
+    {
+      "idx": 28752,
+      "orig": "冒险家莽汉",
+      "en": "Dodge Stratus",
+      "zh": "道奇层云"
+    },
+    {
+      "idx": 28836,
+      "orig": "PMP 700",
+      "en": "300C",
+      "zh": "300C"
+    },
+    {
+      "idx": 28837,
+      "orig": "'65风流海盗",
+      "en": "'65 Riviera",
+      "zh": "'65 里维埃拉"
+    },
+    {
+      "idx": 28850,
+      "orig": "'84卡林叛逆男女",
+      "en": "'84 Toyota Hilux",
+      "zh": "'84 丰田海拉克斯"
+    },
+    {
+      "idx": 28971,
+      "orig": "'95威拉德迅走",
+      "en": "'95 Fleetwood Bounder",
+      "zh": "'95 弗利特伍德奔德房车"
+    },
+    {
+      "idx": 29034,
+      "orig": "瑞巴GTS",
+      "en": "X5",
+      "zh": "X5"
+    },
+    {
+      "idx": 29039,
+      "orig": "贝飞特史普兹",
+      "en": "Mercedes-Benz Sprinter",
+      "zh": "梅赛德斯-奔驰凌特"
+    },
+    {
+      "idx": 29172,
+      "orig": "艳妇D10",
+      "en": "Corvette C8",
+      "zh": "科尔维特 C8"
+    },
+    {
+      "idx": 29228,
+      "orig": "绝致约塞米蒂1500",
+      "en": "Chevrolet Silverado 1500",
+      "zh": "雪佛兰索罗德 1500"
+    },
+    {
+      "idx": 29252,
+      "orig": "'85旅行家",
+      "en": "'85 CRX",
+      "zh": "'85 CRX"
+    },
+    {
+      "idx": 29254,
+      "orig": "'85亚班尼皇霸天",
+      "en": "'85 Cadillac Fleetwood",
+      "zh": "'85 凯迪拉克弗雷特伍德"
+    },
+    {
+      "idx": 29261,
+      "orig": "'97半影使者FF",
+      "en": "'97 Eclipse GSX",
+      "zh": "'97 日蚀 GSX"
+    },
+    {
+      "idx": 29262,
+      "orig": "'95猎豹",
+      "en": "'95 F512 M",
+      "zh": "'95 F512 M"
+    },
+    {
+      "idx": 29378,
+      "orig": "亚班尼",
+      "en": "Cadillac",
+      "zh": "凯迪拉克"
+    },
+    {
+      "idx": 29432,
+      "orig": "威皮大脚霸王XT",
+      "en": "Ford F-250",
+      "zh": "福特 F-250"
+    },
+    {
+      "idx": 29438,
+      "orig": "公路霸者",
+      "en": "Mustang GT",
+      "zh": "野马 GT"
+    },
+    {
+      "idx": 29513,
+      "orig": "'95野牛",
+      "en": "'95 Ram",
+      "zh": "'95 公羊"
+    },
+    {
+      "idx": 29528,
+      "orig": "致远",
+      "en": "RAV4",
+      "zh": "RAV4"
+    },
+    {
+      "idx": 29538,
+      "orig": "'95绝致刺刑官SZ",
+      "en": "'95 Chevrolet Impala SS",
+      "zh": "'95 雪佛兰黑斑羚 SS"
+    },
+    {
+      "idx": 29658,
+      "orig": "麦霸子",
+      "en": "Mitsubishi",
+      "zh": "三菱"
+    },
+    {
+      "idx": 29692,
+      "orig": "冒险家女妖",
+      "en": "Dodge Viper SRT",
+      "zh": "道奇蝰蛇 SRT"
+    },
+    {
+      "idx": 29772,
+      "orig": "冒险家女妖",
+      "en": "Dodge Viper SRT",
+      "zh": "道奇蝰蛇 SRT"
+    },
+    {
+      "idx": 29985,
+      "orig": "内特的艳妇",
+      "en": "Nate's Corvette C7",
+      "zh": "内特的科尔维特 C7"
+    },
+    {
+      "idx": 30153,
+      "orig": "'65奇诺",
+      "en": "'65 Continental",
+      "zh": "'65 大陆"
+    },
+    {
+      "idx": 30244,
+      "orig": "麦霸子半影使者",
+      "en": "Mitsubishi Eclipse",
+      "zh": "三菱日蚀"
+    },
+    {
+      "idx": 30285,
+      "orig": "双T",
+      "en": "CBR600RR",
+      "zh": "CBR600RR"
+    },
+    {
+      "idx": 30362,
+      "orig": "悠游行者ST-D",
+      "en": "Range Rover",
+      "zh": "路虎揽胜"
+    },
+    {
+      "idx": 30447,
+      "orig": "威皮劲速",
+      "en": "Ford E-350",
+      "zh": "福特 E-350"
+    },
+    {
+      "idx": 30491,
+      "orig": "普林西比",
+      "en": "Ducati",
+      "zh": "杜卡迪"
+    },
+    {
+      "idx": 30518,
+      "orig": "佩嘉西",
+      "en": "Lamborghini",
+      "zh": "兰博基尼"
+    },
+    {
+      "idx": 30646,
+      "orig": "匹西亚狂热",
+      "en": "Pininfarina Battista",
+      "zh": "宾尼法利纳巴蒂斯塔"
+    },
+    {
+      "idx": 30717,
+      "orig": "旅居",
+      "en": "Grand Caravan",
+      "zh": "凯领"
+    },
+    {
+      "idx": 30853,
+      "orig": "'90爱尼仕挽歌",
+      "en": "'90 Nissan Skyline GT-R",
+      "zh": "'90 日产 Skyline GT-R"
+    },
+    {
+      "idx": 30879,
+      "orig": "古罗帝汗血宝马",
+      "en": "Ferrari F12berlinetta",
+      "zh": "法拉利 F12berlinetta"
+    },
+    {
+      "idx": 30993,
+      "orig": "'84绝致山猫XL",
+      "en": "'84 Chevrolet Silverado",
+      "zh": "'84 雪佛兰索罗德"
+    },
+    {
+      "idx": 31044,
+      "orig": "阿留申",
+      "en": "Expedition",
+      "zh": "征服者"
+    },
+    {
+      "idx": 31161,
+      "orig": "冒险家",
+      "en": "Dodge",
+      "zh": "道奇"
+    },
+    {
+      "idx": 31318,
+      "orig": "'85福多",
+      "en": "'85 Corolla AE86",
+      "zh": "'85 卡罗拉 AE86"
+    },
+    {
+      "idx": 31486,
+      "orig": "MB2-10",
+      "en": "537",
+      "zh": "537"
+    },
+    {
+      "idx": 31818,
+      "orig": "乔伊的'65公路霸者",
+      "en": "Joey's '65 Mustang",
+      "zh": "乔伊的 '65 野马"
+    },
+    {
+      "idx": 31923,
+      "orig": "亚班尼初代",
+      "en": "Cadillac Seville",
+      "zh": "凯迪拉克赛威"
+    },
+    {
+      "idx": 32090,
+      "orig": "'82卡尼斯攀登者",
+      "en": "'82 Jeep CJ-8 Scrambler",
+      "zh": "'82 吉普 CJ-8 攀登者"
+    },
+    {
+      "idx": 32158,
+      "orig": "杰克西皮",
+      "en": "John Deere",
+      "zh": "约翰迪尔"
+    },
+    {
+      "idx": 32165,
+      "orig": "SFB 1000",
+      "en": "GSX-R1000",
+      "zh": "GSX-R1000"
+    },
+    {
+      "idx": 32177,
+      "orig": "乔氏",
+      "en": "Peterbilt",
+      "zh": "彼得比尔特"
+    },
+    {
+      "idx": 32195,
+      "orig": "乔吉奥的佐路索",
+      "en": "Giorgio's Zerouno",
+      "zh": "乔吉奥的 Zerouno"
+    },
+    {
+      "idx": 32458,
+      "orig": "弗雷迪的'92爱国者",
+      "en": "Freddie's '92 H1",
+      "zh": "弗雷迪的 '92 H1"
+    },
+    {
+      "idx": 32459,
+      "orig": "贝拉克斯的安尼姆斯",
+      "en": "Bae-Luxe's RS 7",
+      "zh": "贝拉克斯的 RS 7"
+    },
+    {
+      "idx": 32504,
+      "orig": "麦霸子桑切斯",
+      "en": "Yamaha YZ450F",
+      "zh": "雅马哈 YZ450F"
+    },
+    {
+      "idx": 32537,
+      "orig": "'68种马",
+      "en": "'68 Cutlass 442",
+      "zh": "'68 弯刀 442"
+    },
+    {
+      "idx": 32737,
+      "orig": "'64曼巴GT",
+      "en": "'64 Cobra",
+      "zh": "'64 眼镜蛇"
+    },
+    {
+      "idx": 32786,
+      "orig": "杰琪的莎夫特V12",
+      "en": "Jacki's E 63 S",
+      "zh": "杰琪的 E 63 S"
+    },
+    {
+      "idx": 32932,
+      "orig": "佩嘉西风暴",
+      "en": "Lamborghini Huracán",
+      "zh": "兰博基尼 Huracán"
+    },
+    {
+      "idx": 33006,
+      "orig": "'71绝致乐园",
+      "en": "'71 Chevrolet Caprice",
+      "zh": "'71 雪佛兰卡普里斯"
+    },
+    {
+      "idx": 33208,
+      "orig": "赛乐斯特",
+      "en": "Chrysler",
+      "zh": "克莱斯勒"
+    },
+    {
+      "idx": 33209,
+      "orig": "安尼姆斯",
+      "en": "RS 7",
+      "zh": "RS 7"
+    },
+    {
+      "idx": 33248,
+      "orig": "威皮公路霸者GT",
+      "en": "Ford Mustang GT 5.0",
+      "zh": "福特野马 GT 5.0"
+    },
+    {
+      "idx": 33259,
+      "orig": "雪莉的'90套索",
+      "en": "Shirley's '90 Reatta",
+      "zh": "雪莉的 '90 里亚塔"
+    },
+    {
+      "idx": 33325,
+      "orig": "乔氏MB2-10",
+      "en": "Peterbilt 537",
+      "zh": "彼得比尔特 537"
+    },
+    {
+      "idx": 33375,
+      "orig": "古罗帝义塔力RSX",
+      "en": "Ferrari SF90 Stradale",
+      "zh": "法拉利 SF90 Stradale"
+    },
+    {
+      "idx": 33387,
+      "orig": "艾梅鲁斯",
+      "en": "Senna",
+      "zh": "塞纳"
+    },
+    {
+      "idx": 33523,
+      "orig": "'92爱国者",
+      "en": "'92 H1",
+      "zh": "'92 H1"
+    },
+    {
+      "idx": 33593,
+      "orig": "乔吉奥的阿尔维诺V1",
+      "en": "Giorgio's Panigale V2",
+      "zh": "乔吉奥的 Panigale V2"
+    },
+    {
+      "idx": 33665,
+      "orig": "小玫的劲速",
+      "en": "Rosebud's E-350",
+      "zh": "小玫的 E-350"
+    },
+    {
+      "idx": 33666,
+      "orig": "光耀",
+      "en": "Zuma",
+      "zh": "Zuma"
+    },
+    {
+      "idx": 33727,
+      "orig": "'74冒险家游侠",
+      "en": "'74 Ford Econoline",
+      "zh": "'74 福特 Econoline"
+    },
+    {
+      "idx": 33745,
+      "orig": "长崎碳纤RS",
+      "en": "Ducati 1199 Panigale",
+      "zh": "杜卡迪 1199 Panigale"
+    },
+    {
+      "idx": 33804,
+      "orig": "里奇的'72高潮",
+      "en": "Ricky's '72 XR750",
+      "zh": "里奇的 '72 XR750"
+    },
+    {
+      "idx": 33900,
+      "orig": "亚班尼V-STR",
+      "en": "Cadillac CTS-V",
+      "zh": "凯迪拉克 CTS-V"
+    },
+    {
+      "idx": 33909,
+      "orig": "长崎街头烈焰",
+      "en": "Yamaha Raptor 700",
+      "zh": "雅马哈猛禽 700"
+    },
+    {
+      "idx": 33944,
+      "orig": "菲斯特",
+      "en": "Porsche",
+      "zh": "保时捷"
+    },
+    {
+      "idx": 33959,
+      "orig": "'72绝致郁金",
+      "en": "'72 Chevrolet Chevelle",
+      "zh": "'72 雪佛兰谢维尔"
+    },
+    {
+      "idx": 33985,
+      "orig": "匹西亚",
+      "en": "Pininfarina",
+      "zh": "宾尼法利纳"
+    },
+    {
+      "idx": 34051,
+      "orig": "冒险家蚜虫",
+      "en": "Honda Monkey",
+      "zh": "本田小猴子"
+    },
+    {
+      "idx": 34087,
+      "orig": "乔吉奥的狂热",
+      "en": "Giorgio's Battista",
+      "zh": "乔吉奥的巴蒂斯塔"
+    },
+    {
+      "idx": 34122,
+      "orig": "康妮的卡马乔",
+      "en": "Connie's Gladiator",
+      "zh": "康妮的角斗士"
+    },
+    {
+      "idx": 34539,
+      "orig": "'67不羁",
+      "en": "'67 Cougar",
+      "zh": "'67 美洲狮"
+    },
+    {
+      "idx": 34540,
+      "orig": "'85皇霸天",
+      "en": "'85 Fleetwood",
+      "zh": "'85 弗雷特伍德"
+    },
+    {
+      "idx": 34558,
+      "orig": "柔茜的半影使者",
+      "en": "Roxy's Eclipse",
+      "zh": "柔茜的日蚀"
+    },
+    {
+      "idx": 34602,
+      "orig": "'78鱼鹰安旅者",
+      "en": "'78 Fleetwood Pace Arrow",
+      "zh": "'78 弗利特伍德 Pace Arrow 房车"
+    },
+    {
+      "idx": 34640,
+      "orig": "'64绝致曼巴GT",
+      "en": "'64 Shelby Cobra",
+      "zh": "'64 谢尔比眼镜蛇"
+    },
+    {
+      "idx": 34727,
+      "orig": "'85卫士",
+      "en": "'85 3 Series",
+      "zh": "'85 3系"
+    },
+    {
+      "idx": 34760,
+      "orig": "贝飞特XLS",
+      "en": "Mercedes-Benz GLS",
+      "zh": "梅赛德斯-奔驰 GLS"
+    },
+    {
+      "idx": 34782,
+      "orig": "骑兵XL",
+      "en": "Escalade",
+      "zh": "凯雷德"
+    },
+    {
+      "idx": 34809,
+      "orig": "西部",
+      "en": "Harley-Davidson",
+      "zh": "哈雷戴维森"
+    },
+    {
+      "idx": 34876,
+      "orig": "公路霸者ASP",
+      "en": "Mustang GT SN95",
+      "zh": "野马 GT SN95"
+    },
+    {
+      "idx": 34893,
+      "orig": "速达",
+      "en": "Transit",
+      "zh": "全顺"
+    },
+    {
+      "idx": 35038,
+      "orig": "'56大满贯皮卡",
+      "en": "'56 F-100",
+      "zh": "'56 F-100"
+    },
+    {
+      "idx": 35301,
+      "orig": "西部鞭尸者",
+      "en": "Harley-Davidson Street Bob",
+      "zh": "哈雷戴维森街霸"
+    },
+    {
+      "idx": 35438,
+      "orig": "白金汉温莎敞篷版",
+      "en": "Rolls-Royce Dawn",
+      "zh": "劳斯莱斯曜影"
+    },
+    {
+      "idx": 35468,
+      "orig": "'85赛乐斯特林地",
+      "en": "'85 Chrysler Town & Country",
+      "zh": "'85 克莱斯勒大捷龙"
+    },
+    {
+      "idx": 35473,
+      "orig": "情欲猎手XT",
+      "en": "Durango SRT 392",
+      "zh": "杜兰戈 SRT 392"
+    },
+    {
+      "idx": 35532,
+      "orig": "佩嘉西小牛",
+      "en": "Lamborghini Aventador",
+      "zh": "兰博基尼 Aventador"
+    },
+    {
+      "idx": 35644,
+      "orig": "'82攀登者",
+      "en": "'82 CJ-8 Scrambler",
+      "zh": "'82 CJ-8 攀登者"
+    },
+    {
+      "idx": 35763,
+      "orig": "岚山",
+      "en": "Explorer",
+      "zh": "探险者"
+    },
+    {
+      "idx": 35774,
+      "orig": "韦柯特",
+      "en": "RC F",
+      "zh": "RC F"
+    },
+    {
+      "idx": 35777,
+      "orig": "'74绝致瓦魔狮",
+      "en": "'74 Chevrolet Nova",
+      "zh": "'74 雪佛兰诺瓦"
+    },
+    {
+      "idx": 35778,
+      "orig": "绝致阿卡尼",
+      "en": "Chevrolet Sonic",
+      "zh": "雪佛兰爱唯欧"
+    },
+    {
+      "idx": 35930,
+      "orig": "农夫3600LX",
+      "en": "Suburban LTZ",
+      "zh": "萨博班 LTZ"
+    },
+    {
+      "idx": 35945,
+      "orig": "绝品瑞巴GTS",
+      "en": "BMW X5",
+      "zh": "宝马 X5"
+    },
+    {
+      "idx": 36029,
+      "orig": "西部夜刃",
+      "en": "Harley-Davidson Night Rod",
+      "zh": "哈雷戴维森夜路德"
+    },
+    {
+      "idx": 36083,
+      "orig": "米娅的阿卡尼",
+      "en": "Mia's Sonic",
+      "zh": "米娅的爱唯欧"
+    },
+    {
+      "idx": 36123,
+      "orig": "匹西亚狂热",
+      "en": "Pininfarina Battista",
+      "zh": "宾尼法利纳巴蒂斯塔"
+    },
+    {
+      "idx": 36184,
+      "orig": "'69冒险家铁腕改装版",
+      "en": "'70 Dodge Challenger",
+      "zh": "'70 道奇挑战者"
+    },
+    {
+      "idx": 36193,
+      "orig": "佐路索",
+      "en": "Zerouno",
+      "zh": "Zerouno"
+    },
+    {
+      "idx": 36225,
+      "orig": "欧斯洛",
+      "en": "Jaguar",
+      "zh": "捷豹"
+    },
+    {
+      "idx": 36354,
+      "orig": "迪布达",
+      "en": "G 63",
+      "zh": "G 63"
+    },
+    {
+      "idx": 36378,
+      "orig": "'67绝致约塞米蒂",
+      "en": "'67 Chevrolet C10",
+      "zh": "'67 雪佛兰 C10"
+    },
+    {
+      "idx": 36448,
+      "orig": "长崎碳纤RS",
+      "en": "Ducati 1199 Panigale",
+      "zh": "杜卡迪 1199 Panigale"
+    },
+    {
+      "idx": 36512,
+      "orig": "瞬息",
+      "en": "LaCrosse",
+      "zh": "君越"
+    },
+    {
+      "idx": 36571,
+      "orig": "阿卡尼",
+      "en": "Sonic",
+      "zh": "爱唯欧"
+    },
+    {
+      "idx": 36611,
+      "orig": "DJ钱多乐的奔牛",
+      "en": "DJ Tip Dollaz' Urus",
+      "zh": "DJ钱多乐的 Urus"
+    },
+    {
+      "idx": 36693,
+      "orig": "爱尼仕",
+      "en": "Nissan",
+      "zh": "日产"
+    },
+    {
+      "idx": 36760,
+      "orig": "麦霸子曼切兹",
+      "en": "KTM 500 EXC",
+      "zh": "KTM 500 EXC"
+    },
+    {
+      "idx": 36864,
+      "orig": "'83威拉德慕彻",
+      "en": "'83 Fleetwood Southwind",
+      "zh": "'83 弗利特伍德南风房车"
+    },
+    {
+      "idx": 36872,
+      "orig": "'72异类",
+      "en": "'72 Javelin",
+      "zh": "'72 标枪"
+    }
+  ]
+}
