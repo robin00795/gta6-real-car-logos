@@ -38,6 +38,10 @@ fn sha_file(p: &Path) -> Result<String> {
 fn text<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
     v[k].as_str().with_context(|| format!("\"{k}\" missing"))
 }
+/// Archive paths in the plans may use Windows separators; '/' works on every platform.
+fn game_path(game: &Path, rel: &str) -> PathBuf {
+    game.join(rel.replace('\\', "/"))
+}
 
 // ---- differences: copies from the original (op 1: where, length) and new bytes (op 0: length) ----
 
@@ -395,7 +399,7 @@ fn make(game: &Path, out: &Path, plans: &[String]) -> Result<()> {
         let pp = Path::new(pp);
         let dir = pp.parent().unwrap_or(Path::new("."));
         let plan: Value = serde_json::from_slice(&std::fs::read(pp)?)?;
-        let archive = game.join(text(&plan, "archive")?);
+        let archive = game_path(game, text(&plan, "archive")?);
         if let Some(r) = plan["raw"].as_str() {
             let c = std::fs::read(dir.join(r))?;
             let (flag, places, mixed) = raw_parts(&c)?;
@@ -470,7 +474,7 @@ fn check_game(game: &Path, pack: &Pack) -> Result<Vec<String>> {
     let mut odd: Vec<String> = Vec::new();
     for p in patches(pack)? {
         let n = text(p, "archive")?;
-        let what = match std::fs::metadata(game.join(n)) {
+        let what = match std::fs::metadata(game_path(game, n)) {
             Ok(m) if Some(m.len()) == p["size"].as_u64() => continue,
             Ok(m) => format!("{n}: {} bytes, {} expected", m.len(), p["size"]),
             Err(_) => format!("{n}: not found"),
@@ -486,7 +490,7 @@ fn check_game(game: &Path, pack: &Pack) -> Result<Vec<String>> {
 /// The offsets, sizes and original bytes always come from the player's own archive, so what is built fits it.
 fn build_one(exe: &Exe, game: &Path, pack: &Pack, p: &Value, loose: bool, left: &mut Vec<String>) -> Result<Option<Vec<u8>>> {
     let out = text(p, "out")?;
-    let archive = game.join(text(p, "archive")?);
+    let archive = game_path(game, text(p, "archive")?);
     if !p["places"].is_null() {
         let mut places: Vec<(u64, usize)> = serde_json::from_value(p["places"].clone())?;
         let mut d = Vec::new();
@@ -630,6 +634,7 @@ fn cnf_bin(mods: &Path) -> Option<&Path> {
     mods.parent().filter(|b| b.join(CNF).is_file())
 }
 
+#[cfg(windows)]
 fn not_running(mods: &Path) -> Result<()> {
     if cfg!(feature = "essai") {
         return Ok(());
@@ -645,6 +650,13 @@ fn not_running(mods: &Path) -> Result<()> {
     if let Err(e) = std::fs::OpenOptions::new().write(true).open(mods.join(DLL)) {
         ensure!(e.raw_os_error() != Some(32), "close the game and its launcher, then try again ({DLL} is in use)");
     }
+    Ok(())
+}
+
+/// On Linux the installer is used non-interactively (--exporter / --fabriquer);
+/// `tasklist` does not exist there and there is no Windows launcher to guard.
+#[cfg(not(windows))]
+fn not_running(_mods: &Path) -> Result<()> {
     Ok(())
 }
 

@@ -39,6 +39,7 @@ Boats, trailers, bicycles:
 Still the game's own, for want of a clean logo file: the LP 700-4 badge, the mark of the Carry-On trailer and a few made-up sponsors on the Baja Bug and the boats.
 
 All this was checked outside the game (renders, and every file read back the way the loader gives it), not confirmed in the game yet: tell me what you see.
+- Linux / PengVIn: native Linux mod (`linux/`, PengVIn mod ABI 1.6, C port of `src/loader/carswap.c` 2.4) updated to the 2.4 loader: place index (`meeting`/`answers`), shared name table with Welcome to Miami 1.4 (`gives_way` between `noms_*` and `lieux_*`), first-hit part log capped at 200, and Linux installer rebuilt from 2.4.0 (`game_path` + non-Windows `not_running`). 2.4 `.carpatch` files regenerated and validated (49 patches, 2626 parts, 1.76 GB old bytes match, no overlaps).
 
 ## 2.3
 Names, in the 13 languages:
@@ -74,6 +75,7 @@ Loader:
 Still the game's own, for want of a clean logo file: the Riviera and Divo scripts, the 512 TR and LP 700-4 badges, the "Deluxe" script, mud flaps of the Kenworth and International. Kellison and a few machine names are plain lettering, not a logo. From afar, many steering wheels keep the old emblem. CANIS and CRAWLER BRAWLER stay on two Scrambler liveries.
 
 All this was checked outside the game (renders, and every file read back the way the loader gives it). It has not been confirmed in the game yet: tell me what you see.
+- Linux / PengVIn: native Linux mod (`linux/`, PengVIn mod ABI 1.6, C port of `src/loader/carswap.c`) updated for 2.3: rebuilt the Linux installer (2.3 `keep_apart` / `join_close` read-preserving build logic) and regenerated the 2.3 `.carpatch` files; the `carswap.so` loader code is unchanged from 2.2 and revalidated against the 2.3 pack. See `linux/README.md` and `scripts/pengvin/`.
 
 ## 2.2
 Launchers:
@@ -107,6 +109,7 @@ Badges and lettering:
 
 Still the game's own: CANIS and CRAWLER BRAWLER painted on two Scrambler liveries, invented sponsors on the racing liveries, the golf cart.
 All this was checked in renders outside the game, not in the game yet.
+- Linux / PengVIn: native Linux mod (`linux/`, PengVIn mod ABI 1.6, C port of `src/loader/carswap.c`) updated for 2.2: applies the 2.2 `.carpatch` files in memory through PengVIn's file watcher and VFS overrides, with the new `answers()` neighbour-start rule and room for 256 patches / 16384 parts. Build, patch-generation and packaging scripts in `scripts/pengvin/`. Read-gated parts read through BCPACK-compressed blocks stay original until PengVIn exposes a raw-source hook.
 
 ## 2.1
 New: liveries of trucks, vans, buses and work vehicles.

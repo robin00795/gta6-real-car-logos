@@ -1,0 +1,118 @@
+name: PengVIn Linux port
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Upstream release tag to validate (default: latest)"
+        required: false
+        default: ""
+  schedule:
+    # Daily: pull the latest upstream release's logos.pak and check it
+    - cron: "17 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install zlib headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zlib1g-dev
+
+      - name: Check shell scripts
+        run: bash -n scripts/pengvin/*.sh
+
+      - name: Build mod and run unit tests
+        run: scripts/pengvin/test.sh
+
+      - name: Build carswap.so
+        run: scripts/pengvin/build.sh
+
+      - name: Build installer (Linux --exporter)
+        working-directory: src/installer
+        run: cargo build --release --locked
+
+  latest-release-pack:
+    name: Latest upstream release logos.pak
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release zip and extract logos.pak
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl release
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          token = os.environ["GH_TOKEN"]
+          tag = (os.environ.get("INPUT_TAG") or "").strip()
+          api = "https://api.github.com/repos/robin00795/gta6-real-car-logos/releases"
+          url = api + ("/tags/" + tag if tag else "/latest")
+          req = urllib.request.Request(url, headers={
+              "User-Agent": "pengvin-linux-ci",
+              "Accept": "application/vnd.github+json",
+              "Authorization": "Bearer " + token,
+          })
+          with urllib.request.urlopen(req, timeout=30) as r:
+              rel = json.load(r)
+          tag = rel["tag_name"]
+          assets = [a for a in rel.get("assets", []) if a["name"].endswith(".zip")]
+          if not assets:
+              raise SystemExit("release %s has no zip asset" % tag)
+          asset = assets[0]
+          print("release:", tag, "asset:", asset["name"], asset["size"], "bytes")
+          req = urllib.request.Request(asset["browser_download_url"], headers={
+              "User-Agent": "pengvin-linux-ci",
+              "Accept": "application/octet-stream",
+              "Authorization": "Bearer " + token,
+          })
+          with urllib.request.urlopen(req, timeout=600) as r, open("dl/release.zip", "wb") as f:
+              while True:
+                  chunk = r.read(1 << 20)
+                  if not chunk:
+                      break
+                  f.write(chunk)
+          with open("dl/tag.txt", "w", encoding="utf-8") as f:
+              f.write(tag)
+          PY
+          tag=$(cat dl/tag.txt)
+          unzip -q -o dl/release.zip -d release
+          pak=$(find release -name logos.pak -type f | head -n 1)
+          if [ -z "$pak" ]; then
+            echo "::error::no logos.pak in release $tag zip"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_ENV"
+          echo "pak=$pak" >> "$GITHUB_ENV"
+
+      - name: Validate logos.pak against the mod
+        run: |
+          set +e
+          python3 scripts/pengvin/check-logos-pak.py "$pak" \
+            --release-tag "$tag" \
+            --mod-toml linux/mod.toml \
+            --mod-source linux/carswap.c \
+            --summary "$GITHUB_STEP_SUMMARY"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 2 ]; then
+            echo "::error::New upstream release $tag is newer than linux/mod.toml; run scripts/pengvin/update.sh"
+            exit 2
+          fi
+          exit "$rc"
